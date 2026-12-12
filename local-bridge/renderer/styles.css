@@ -97,6 +97,14 @@ body {
   margin-right: 6px;
 }
 
+.brand-logo {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  object-fit: cover;
+  display: block;
+}
+
 .brand-badge {
   display: inline-flex;
   align-items: center;

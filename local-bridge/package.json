@@ -26,6 +26,7 @@
   "build": {
     "appId": "com.shoptoolshub.printstudio",
     "productName": "ShopToolsHub Print Studio",
+    "icon": "build/icon.ico",
     "asar": true,
     "asarUnpack": [
       "node_modules/pdf-to-printer/dist/**"
@@ -38,12 +39,16 @@
       "printLogger.js",
       "scannerBridge.js",
       "server.js",
+      "build/icon.png",
+      "build/icon.ico",
       "renderer/**/*"
     ],
     "directories": {
+      "buildResources": "build",
       "output": "dist-installer"
     },
     "win": {
+      "icon": "build/icon.ico",
       "target": [
         "nsis"
       ]
@@ -53,6 +58,9 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico",
       "artifactName": "ShopToolsHub-Print-Studio-Setup-${version}.${ext}"
     },
     "fileAssociations": [

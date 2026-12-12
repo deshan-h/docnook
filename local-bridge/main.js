@@ -37,6 +37,15 @@ let bridgeHandle = null;
 let pendingOpenPayload = null;
 app.isQuitting = false;
 
+function createAppIcon(size = null) {
+  const iconPath = path.join(__dirname, 'build', 'icon.png');
+  const loaded = nativeImage.createFromPath(iconPath);
+  if (!loaded.isEmpty()) {
+    return size ? loaded.resize({ width: size, height: size }) : loaded;
+  }
+  return createTrayIcon();
+}
+
 function createTrayIcon() {
   const size = 16;
   const buf = Buffer.alloc(size * size * 4);
@@ -150,7 +159,7 @@ function getTitleBarOverlay() {
 }
 
 function createMainWindow({ show = true } = {}) {
-  const icon = createTrayIcon();
+  const icon = createAppIcon();
   nativeTheme.themeSource = 'system';
 
   mainWindow = new BrowserWindow({
@@ -197,7 +206,7 @@ function createMainWindow({ show = true } = {}) {
 }
 
 function createAppTray() {
-  const icon = createTrayIcon();
+  const icon = createAppIcon(16);
   tray = new Tray(icon);
   tray.setToolTip(`ShopToolsHub Print Studio (Bridge Port ${BRIDGE_PORT})`);
 
