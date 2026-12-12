@@ -149,7 +149,7 @@ function getTitleBarOverlay() {
   };
 }
 
-function createMainWindow() {
+function createMainWindow({ show = true } = {}) {
   const icon = createTrayIcon();
   nativeTheme.themeSource = 'system';
 
@@ -158,6 +158,7 @@ function createMainWindow() {
     height: 840,
     minWidth: 960,
     minHeight: 640,
+    show,
     title: 'ShopToolsHub Print Studio',
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#0f172a' : '#f8fafc',
     titleBarStyle: 'hidden',
@@ -248,6 +249,18 @@ if (!gotSingleInstanceLock) {
 
   app.whenReady().then(async () => {
     const userDataDir = app.getPath('userData');
+    const startInTray = process.argv.includes('--tray');
+
+    if (app.isPackaged && process.platform === 'win32') {
+      try {
+        app.setLoginItemSettings({
+          openAtLogin: true,
+          args: ['--tray'],
+        });
+      } catch {
+        // ignore login-item registration errors
+      }
+    }
 
     bridgeHandle = await startBridgeServer({
       port: BRIDGE_PORT,
@@ -257,7 +270,7 @@ if (!gotSingleInstanceLock) {
       },
     });
 
-    createMainWindow();
+    createMainWindow({ show: !startInTray });
     createAppTray();
 
     const initialFile = extractSupportedFileFromArgv(process.argv);
