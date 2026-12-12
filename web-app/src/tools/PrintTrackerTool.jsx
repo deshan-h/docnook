@@ -16,6 +16,7 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { DESKTOP_INSTALLER_URL } from '../config/appLinks';
 import { isSupabaseConfigured } from '../lib/supabaseClient';
 import {
   clearCloudPrintLogs,
@@ -358,13 +359,24 @@ export default function PrintTrackerTool() {
       )}
 
       {!loading && !bridgeOnline && !cloudOk && (
-        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
-          <div className="font-bold text-amber-900 dark:text-amber-200">
-            ShopToolsHub Print Studio Desktop App is not running
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
+          <div>
+            <div className="font-bold text-amber-900 dark:text-amber-200">
+              ShopToolsHub Print Studio Desktop App is not running
+            </div>
+            <p className="mt-1 text-xs leading-relaxed text-amber-800 dark:text-amber-300">
+              Install or launch <strong>ShopToolsHub Print Studio</strong> to track live local prints and sync them to Supabase.
+            </p>
           </div>
-          <p className="mt-1 text-xs leading-relaxed text-amber-800 dark:text-amber-300">
-            Launch <strong>ShopToolsHub Print Studio</strong> (or run <code className="rounded bg-amber-100 px-1.5 py-0.5 dark:bg-amber-900/60">npm run start:desktop</code>) to track live local prints and sync them to Supabase.
-          </p>
+          <a
+            href={DESKTOP_INSTALLER_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-amber-700"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Download Desktop App (.exe)
+          </a>
         </div>
       )}
 

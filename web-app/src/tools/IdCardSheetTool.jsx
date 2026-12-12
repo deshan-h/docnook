@@ -25,6 +25,7 @@ import { PDFDocument, degrees, rgb } from 'pdf-lib';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import CardCropModal from '../components/CardCropModal';
 import PdfViewerModal from '../components/PdfViewerModal';
+import { DESKTOP_INSTALLER_URL } from '../config/appLinks';
 import { detectCardCropRect } from '../utils/autoCropCard';
 import { uint8ArrayToBase64 } from '../utils/pdfBuilder';
 
@@ -1014,7 +1015,15 @@ export default function IdCardSheetTool() {
                   </>
                 ) : (
                   <span>
-                    Start <strong>ShopToolsHub Print Studio</strong> Desktop App to scan directly from your Windows WIA scanner.
+                    Install &amp; launch <strong>ShopToolsHub Print Studio</strong> to scan directly from your Windows scanner.{' '}
+                    <a
+                      href={DESKTOP_INSTALLER_URL}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-bold underline hover:text-indigo-600 dark:hover:text-indigo-200"
+                    >
+                      Download Installer (.exe)
+                    </a>
                   </span>
                 )}
 

@@ -4,6 +4,9 @@ import {
   Cloud,
   Copy,
   Database,
+  Download,
+  ExternalLink,
+  Laptop,
   Loader2,
   Monitor,
   Moon,
@@ -13,6 +16,10 @@ import {
   TriangleAlert,
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
+import {
+  DESKTOP_INSTALLER_URL,
+  DESKTOP_RELEASES_PAGE_URL,
+} from '../config/appLinks';
 import { isSupabaseConfigured, supabaseUrl } from '../lib/supabaseClient';
 import {
   fetchCloudPrintLogs,
@@ -205,6 +212,47 @@ export default function SettingsTool({ themeMode, onChangeTheme }) {
               </button>
             );
           })}
+        </div>
+      </section>
+
+      {/* Desktop App Installer Section */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3 dark:border-slate-800">
+          <div className="flex items-center gap-2">
+            <Laptop className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+            <h2 className="text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
+              ShopToolsHub Print Studio (Windows Desktop App)
+            </h2>
+          </div>
+          <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-900">
+            Bridge Port 9100
+          </span>
+        </div>
+
+        <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+          Install the Windows Desktop App for direct silent printing without Adobe Reader, full print sizing/duplex/poster/booklet controls, Windows WIA scanner capture, and automatic print activity tracking.
+        </p>
+
+        <div className="mt-4 flex flex-wrap items-center gap-2.5">
+          <a
+            href={DESKTOP_INSTALLER_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-700"
+          >
+            <Download className="h-4 w-4" />
+            Download Windows Installer (.exe)
+          </a>
+
+          <a
+            href={DESKTOP_RELEASES_PAGE_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+          >
+            <ExternalLink className="h-3.5 w-3.5" />
+            View GitHub Releases
+          </a>
         </div>
       </section>
 

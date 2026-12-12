@@ -1,5 +1,6 @@
 import {
   Download,
+  Laptop,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
@@ -8,6 +9,7 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { DESKTOP_INSTALLER_URL } from './config/appLinks';
 import { TOOL_CATEGORIES, TOOLS_REGISTRY } from './config/toolsRegistry';
 import { isSupabaseConfigured } from './lib/supabaseClient';
 import BulkCompressorTool from './tools/BulkCompressorTool';
@@ -296,8 +298,31 @@ export default function App() {
             })}
           </nav>
 
-          {/* Bottom Pinned Settings Tab */}
-          <div className="border-t border-slate-100 p-2 dark:border-slate-800">
+          {/* Bottom Pinned Desktop Download + Settings Tab */}
+          <div className="space-y-1 border-t border-slate-100 p-2 dark:border-slate-800">
+            <a
+              href={DESKTOP_INSTALLER_URL}
+              target="_blank"
+              rel="noreferrer"
+              title="Download ShopToolsHub Print Studio (.exe)"
+              className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left text-emerald-700 transition hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-950/50 ${
+                sidebarCollapsed ? 'justify-center px-0' : ''
+              }`}
+            >
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-400 dark:ring-emerald-900">
+                <Laptop className="h-4 w-4" />
+              </div>
+
+              {!sidebarCollapsed && (
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs font-bold">Desktop App (.exe)</div>
+                  <div className="truncate text-[10px] text-emerald-600/80 dark:text-emerald-400/80">
+                    Download Print &amp; Scan Bridge
+                  </div>
+                </div>
+              )}
+            </a>
+
             <button
               type="button"
               onClick={openSettings}
@@ -402,7 +427,24 @@ export default function App() {
                 })}
               </nav>
 
-              <div className="border-t border-slate-200 p-3 dark:border-slate-800">
+              <div className="space-y-1.5 border-t border-slate-200 p-3 dark:border-slate-800">
+                <a
+                  href={DESKTOP_INSTALLER_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-emerald-700 transition hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-950/50"
+                >
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-400 dark:ring-emerald-900">
+                    <Laptop className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <div className="text-sm font-bold">Desktop App (.exe)</div>
+                    <div className="text-xs text-emerald-600/80 dark:text-emerald-400/80">
+                      Download Print &amp; Scan Bridge
+                    </div>
+                  </div>
+                </a>
+
                 <button
                   type="button"
                   onClick={openSettings}

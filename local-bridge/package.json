@@ -52,7 +52,8 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "createStartMenuShortcut": true
+      "createStartMenuShortcut": true,
+      "artifactName": "ShopToolsHub-Print-Studio-Setup-${version}.${ext}"
     },
     "fileAssociations": [
       {
