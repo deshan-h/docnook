@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  body {
+    @apply bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
+  }
+}
+
+@media (display-mode: window-controls-overlay) {
+  .pwa-titlebar {
+    -webkit-app-region: drag;
+    app-region: drag;
+    padding-left: max(0.75rem, env(titlebar-area-x, 0.75rem));
+    padding-right: max(
+      0.75rem,
+      calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 12px)
+    );
+    min-height: max(3.5rem, env(titlebar-area-height, 3.5rem));
+  }
+
+  .pwa-titlebar button,
+  .pwa-titlebar a,
+  .pwa-titlebar input,
+  .pwa-titlebar select {
+    -webkit-app-region: no-drag;
+    app-region: no-drag;
+  }
+}

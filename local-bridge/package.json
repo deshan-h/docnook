@@ -1,0 +1,76 @@
+{
+  "name": "shoptoolshub-print-studio",
+  "version": "1.0.0",
+  "description": "ShopToolsHub Desktop PDF & Image Viewer with Direct Print Bridge and Activity Tracking",
+  "main": "main.js",
+  "type": "module",
+  "author": "ShopToolsHub",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "bridge": "node server.js",
+    "build:dir": "electron-builder --win --dir",
+    "build:installer": "electron-builder --win nsis"
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "express": "^5.3.0",
+    "pdf-lib": "^1.17.1",
+    "pdf-to-printer": "^5.8.1",
+    "pdfjs-dist": "^5.6.205"
+  },
+  "devDependencies": {
+    "electron": "^41.7.1",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.shoptoolshub.printstudio",
+    "productName": "ShopToolsHub Print Studio",
+    "asar": true,
+    "asarUnpack": [
+      "node_modules/pdf-to-printer/dist/**"
+    ],
+    "files": [
+      "main.js",
+      "preload.cjs",
+      "bridgeServer.js",
+      "pdfPrintTransform.js",
+      "printLogger.js",
+      "scannerBridge.js",
+      "server.js",
+      "renderer/**/*"
+    ],
+    "directories": {
+      "output": "dist-installer"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "fileAssociations": [
+      {
+        "ext": "pdf",
+        "name": "PDF Document",
+        "role": "Viewer"
+      },
+      {
+        "ext": [
+          "png",
+          "jpg",
+          "jpeg",
+          "webp",
+          "bmp"
+        ],
+        "name": "Image File",
+        "role": "Viewer"
+      }
+    ]
+  }
+}

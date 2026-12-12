@@ -1,0 +1,14 @@
+{
+  "name": "shoptoolshub",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ShopToolsHub workspace scripts for the web app and desktop print bridge",
+  "scripts": {
+    "dev": "npm --prefix web-app run dev",
+    "build": "npm --prefix web-app run build",
+    "lint": "npm --prefix web-app run lint",
+    "start:desktop": "npm --prefix local-bridge start",
+    "start:bridge": "npm --prefix local-bridge run bridge",
+    "build:installer": "npm --prefix local-bridge run build:installer"
+  }
+}
