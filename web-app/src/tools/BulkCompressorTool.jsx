@@ -1,6 +1,4 @@
 import {
-  AlertCircle,
-  CheckCircle2,
   Download,
   FileArchive,
   FileText,
@@ -11,9 +9,11 @@ import {
   RefreshCw,
   SlidersHorizontal,
   Trash2,
-  X,
 } from 'lucide-react';
 import { useCallback, useMemo, useRef, useState } from 'react';
+import FeedbackBanner from '../components/FeedbackBanner';
+import ToolHeader from '../components/ToolHeader';
+import { downloadBlob } from '../utils/browserFileActions';
 import {
   compressImageToTarget,
   compressPdfToTarget,
@@ -30,17 +30,6 @@ const TARGET_PRESETS = [
 ];
 
 let nextQueueId = 1;
-
-function triggerDownload(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 
 function isSupportedFile(file) {
   if (!file) return false;
@@ -234,95 +223,61 @@ export default function BulkCompressorTool() {
     });
 
     const zipBlob = buildZipBlob(entries);
-    triggerDownload(zipBlob, `ShopToolsHub-Compressed-${targetLabel.replace(/\s+/g, '')}.zip`);
+    downloadBlob(zipBlob, `ShopToolsHub-Compressed-${targetLabel.replace(/\s+/g, '')}.zip`);
   };
 
   const handleDownloadAllIndividually = async () => {
     for (const it of completedItems) {
-      triggerDownload(it.resultBlob, it.outputName);
+      downloadBlob(it.resultBlob, it.outputName);
       await new Promise((r) => setTimeout(r, 120));
     }
   };
 
   return (
     <div className="space-y-5">
-      {/* Header */}
-      <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600 ring-1 ring-amber-100 dark:bg-amber-950/60 dark:text-amber-400 dark:ring-amber-900">
-            <Minimize2 className="h-5 w-5" />
-          </div>
-          <div>
-            <h1 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white sm:text-xl">
-              Bulk PDF &amp; Image Compressor
-            </h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Shrink PDFs and JPG/PNG/WebP photos to fit under portal upload limits (2 MB, 5 MB, 1 MB, 500 KB).
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*,application/pdf,.pdf"
-            multiple
-            className="hidden"
-            onChange={(e) => {
-              handleAddFiles(e.target.files);
-              e.target.value = '';
-            }}
-          />
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-indigo-700"
-          >
-            <FileUp className="h-4 w-4" />
-            Add PDF / Images
-          </button>
-
-          {items.length > 0 && (
+      <ToolHeader
+        icon={Minimize2}
+        iconClassName="bg-amber-50 text-amber-600 ring-amber-100 dark:bg-amber-950/60 dark:text-amber-400 dark:ring-amber-900"
+        title="Bulk PDF & Image Compressor"
+        description="Shrink PDFs and JPG/PNG/WebP photos to fit under portal upload limits (2 MB, 5 MB, 1 MB, 500 KB)."
+        actions={
+          <>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*,application/pdf,.pdf"
+              multiple
+              className="hidden"
+              onChange={(e) => {
+                handleAddFiles(e.target.files);
+                e.target.value = '';
+              }}
+            />
             <button
               type="button"
-              disabled={compressing}
-              onClick={handleRecompressAll}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              onClick={() => fileInputRef.current?.click()}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-indigo-700"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${compressing ? 'animate-spin' : ''}`} />
-              Re-Compress All
+              <FileUp className="h-4 w-4" />
+              Add PDF / Images
             </button>
-          )}
-        </div>
-      </div>
 
-      {feedback && (
-        <div
-          role="status"
-          className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-2.5 text-xs font-medium ${
-            feedback.type === 'error'
-              ? 'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-900 dark:bg-rose-950/60 dark:text-rose-200'
-              : 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-200'
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            {feedback.type === 'error' ? (
-              <AlertCircle className="h-4 w-4 shrink-0" />
-            ) : (
-              <CheckCircle2 className="h-4 w-4 shrink-0" />
+            {items.length > 0 && (
+              <button
+                type="button"
+                disabled={compressing}
+                onClick={handleRecompressAll}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${compressing ? 'animate-spin' : ''}`} />
+                Re-Compress All
+              </button>
             )}
-            <span>{feedback.message}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setFeedback(null)}
-            className="cursor-pointer rounded p-0.5 opacity-70 hover:opacity-100"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      )}
+          </>
+        }
+      />
+
+      <FeedbackBanner feedback={feedback} onDismiss={() => setFeedback(null)} />
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* Left Settings Sidebar */}
@@ -591,7 +546,7 @@ export default function BulkCompressorTool() {
                           <button
                             type="button"
                             onClick={() =>
-                              triggerDownload(item.resultBlob, item.outputName)
+                              downloadBlob(item.resultBlob, item.outputName)
                             }
                             className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700"
                           >

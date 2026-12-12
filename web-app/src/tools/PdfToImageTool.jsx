@@ -1,7 +1,5 @@
 import {
-  AlertCircle,
   Check,
-  CheckCircle2,
   Download,
   FileArchive,
   FileImage,
@@ -13,6 +11,9 @@ import {
 import { GlobalWorkerOptions, getDocument } from 'pdfjs-dist';
 import pdfjsWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import FeedbackBanner from '../components/FeedbackBanner';
+import ToolHeader from '../components/ToolHeader';
+import { downloadBlob } from '../utils/browserFileActions';
 import { buildZipBlob } from '../utils/zipBuilder';
 
 GlobalWorkerOptions.workerSrc = pdfjsWorkerUrl;
@@ -23,17 +24,6 @@ const DPI_OPTIONS = [
   { id: '200', label: '200 DPI (Crisp)', scale: 200 / 72 },
   { id: '300', label: '300 DPI (Print Quality)', scale: 300 / 72 },
 ];
-
-function triggerBlobDownload(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 
 function parsePageSelection(totalPages, rangeText) {
   if (!rangeText || !rangeText.trim()) {
@@ -219,7 +209,7 @@ export default function PdfToImageTool() {
     try {
       const { blob, ext } = await renderPageToBlob(pageNumber);
       const baseName = pdfFileName || 'document';
-      triggerBlobDownload(blob, `${baseName}-page-${pageNumber}.${ext}`);
+      downloadBlob(blob, `${baseName}-page-${pageNumber}.${ext}`);
     } catch (error) {
       setFeedback({
         type: 'error',
@@ -254,14 +244,14 @@ export default function PdfToImageTool() {
           const buf = await blob.arrayBuffer();
           zipEntries.push({ name: filename, bytes: new Uint8Array(buf) });
         } else {
-          triggerBlobDownload(blob, filename);
+          downloadBlob(blob, filename);
           await new Promise((r) => setTimeout(r, 120));
         }
       }
 
       if (asZip) {
         const zipBlob = buildZipBlob(zipEntries);
-        triggerBlobDownload(zipBlob, `${baseName}-images.zip`);
+        downloadBlob(zipBlob, `${baseName}-images.zip`);
       }
 
       setFeedback({
@@ -295,72 +285,47 @@ export default function PdfToImageTool() {
 
   return (
     <div className="space-y-5">
-      {/* Header Bar */}
-      <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-600 ring-1 ring-sky-100 dark:bg-sky-950/60 dark:text-sky-400 dark:ring-sky-900">
-            <FileImage className="h-5 w-5" />
-          </div>
-          <div>
-            <h1 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white sm:text-xl">
-              PDF to JPG / PNG
-            </h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Convert PDF pages into crisp high-DPI JPG or PNG images locally in your browser.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="application/pdf,.pdf"
-            className="hidden"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              e.target.value = '';
-              if (file) loadPdfFile(file);
-            }}
-          />
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-indigo-700"
-          >
-            <FileUp className="h-4 w-4" />
-            {pages.length > 0 ? 'Open Another PDF' : 'Select PDF File'}
-          </button>
-          {pages.length > 0 && (
+      <ToolHeader
+        icon={FileImage}
+        iconClassName="bg-sky-50 text-sky-600 ring-sky-100 dark:bg-sky-950/60 dark:text-sky-400 dark:ring-sky-900"
+        title="PDF to JPG / PNG"
+        description="Convert PDF pages into crisp high-DPI JPG or PNG images locally in your browser."
+        actions={
+          <>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/pdf,.pdf"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                if (file) loadPdfFile(file);
+              }}
+            />
             <button
               type="button"
-              onClick={handleClear}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+              onClick={() => fileInputRef.current?.click()}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-indigo-700"
             >
-              <Trash2 className="h-3.5 w-3.5" />
-              Clear
+              <FileUp className="h-4 w-4" />
+              {pages.length > 0 ? 'Open Another PDF' : 'Select PDF File'}
             </button>
-          )}
-        </div>
-      </div>
+            {pages.length > 0 && (
+              <button
+                type="button"
+                onClick={handleClear}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Clear
+              </button>
+            )}
+          </>
+        }
+      />
 
-      {feedback && (
-        <div
-          role="status"
-          className={`flex items-center gap-2.5 rounded-xl border px-4 py-2.5 text-xs font-medium ${
-            feedback.type === 'error'
-              ? 'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-900 dark:bg-rose-950/60 dark:text-rose-200'
-              : 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-200'
-          }`}
-        >
-          {feedback.type === 'error' ? (
-            <AlertCircle className="h-4 w-4 shrink-0" />
-          ) : (
-            <CheckCircle2 className="h-4 w-4 shrink-0" />
-          )}
-          <span>{feedback.message}</span>
-        </div>
-      )}
+      <FeedbackBanner feedback={feedback} />
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* Left Export Settings */}

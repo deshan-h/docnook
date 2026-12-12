@@ -18,10 +18,9 @@ import {
 import { GlobalWorkerOptions, getDocument } from 'pdfjs-dist';
 import pdfjsWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { useEffect, useRef, useState } from 'react';
+import { openBridgePrinterProperties } from '../utils/bridgeClient';
 
 GlobalWorkerOptions.workerSrc = pdfjsWorkerUrl;
-
-const BRIDGE_BASE_URL = 'http://localhost:9100';
 
 function PdfCanvasPage({ pdfDoc, pageNumber, zoom, grayscale, onVisible }) {
   const canvasRef = useRef(null);
@@ -302,11 +301,7 @@ export default function PdfViewerModal({
 
   const handleOpenProperties = async () => {
     if (!bridgeOnline) return;
-    await fetch(`${BRIDGE_BASE_URL}/printer-properties`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ printer: selectedPrinter }),
-    }).catch(() => {});
+    await openBridgePrinterProperties(selectedPrinter);
   };
 
   const handleDirectPrintSubmit = async () => {

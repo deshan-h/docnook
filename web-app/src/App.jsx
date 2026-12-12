@@ -19,9 +19,9 @@ import PdfToImageTool from './tools/PdfToImageTool';
 import PrintTrackerTool from './tools/PrintTrackerTool';
 import SettingsTool from './tools/SettingsTool';
 import { syncLogsToSupabase } from './utils/printSync';
+import { createBridgeLogStream } from './utils/bridgeClient';
 
 const THEME_STORAGE_KEY = 'shoptoolshub-theme';
-const BRIDGE_STREAM_URL = 'http://localhost:9100/print-logs/stream';
 
 function getInitialTheme() {
   try {
@@ -67,11 +67,14 @@ export default function App() {
 
   // Background real-time bridge -> Supabase print sync
   useEffect(() => {
-    if (!isSupabaseConfigured || typeof EventSource === 'undefined') {
+    if (!isSupabaseConfigured) {
       return undefined;
     }
 
-    const eventSource = new EventSource(BRIDGE_STREAM_URL);
+    const eventSource = createBridgeLogStream();
+    if (!eventSource) {
+      return undefined;
+    }
     eventSource.addEventListener('print-logs', (event) => {
       try {
         const payload = JSON.parse(event.data);

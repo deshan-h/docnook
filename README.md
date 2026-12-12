@@ -25,7 +25,8 @@ All-in-one browser-based print, PDF, and image utility suite with an optional **
    npm --prefix local-bridge install
    ```
 2. **Configure environment variables**:
-   Copy `web-app/.env.example` to `web-app/.env` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
+   - Copy `web-app/.env.example` to `web-app/.env` and set `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_BRIDGE_URL`, and `VITE_DESKTOP_INSTALLER_URL`.
+   - (Optional) Copy `local-bridge/.env.example` to `local-bridge/.env` if overriding the default bridge `PORT=9100`.
 3. **Run the Web App**:
    ```powershell
    npm run dev

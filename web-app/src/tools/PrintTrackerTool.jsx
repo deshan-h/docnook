@@ -12,12 +12,18 @@ import {
   Search,
   Trash2,
   TriangleAlert,
-  Wifi,
-  WifiOff,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import BridgeStatusBadge from '../components/BridgeStatusBadge';
+import ToolHeader from '../components/ToolHeader';
 import { DESKTOP_INSTALLER_URL } from '../config/appLinks';
 import { isSupabaseConfigured } from '../lib/supabaseClient';
+import {
+  clearBridgePrintLogs,
+  createBridgeLogStream,
+  fetchBridgePrintLogs,
+} from '../utils/bridgeClient';
+import { downloadBlob } from '../utils/browserFileActions';
 import {
   clearCloudPrintLogs,
   computePrintStats,
@@ -26,7 +32,6 @@ import {
   syncLogsToSupabase,
 } from '../utils/printSync';
 
-const BRIDGE_BASE_URL = 'http://localhost:9100';
 const POLL_INTERVAL_MS = 8000;
 
 function escapeCsvCell(value) {
@@ -64,25 +69,9 @@ export default function PrintTrackerTool() {
   const [copiedSql, setCopiedSql] = useState(false);
 
   const loadCombinedLogs = useCallback(async () => {
-    let localLogs = [];
-    let isBridgeUp = false;
-
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 2500);
-    try {
-      const res = await fetch(`${BRIDGE_BASE_URL}/print-logs`, {
-        signal: controller.signal,
-      });
-      if (res.ok) {
-        const data = await res.json();
-        localLogs = Array.isArray(data?.logs) ? data.logs : [];
-        isBridgeUp = true;
-      }
-    } catch {
-      isBridgeUp = false;
-    } finally {
-      clearTimeout(timeout);
-    }
+    const bridgeResult = await fetchBridgePrintLogs(2500);
+    const localLogs = bridgeResult.logs;
+    const isBridgeUp = bridgeResult.online;
 
     let cloudLogs = [];
     let cloudSuccess = false;
@@ -123,8 +112,8 @@ export default function PrintTrackerTool() {
 
     syncAndLoad();
 
-    if (typeof EventSource !== 'undefined') {
-      eventSource = new EventSource(`${BRIDGE_BASE_URL}/print-logs/stream`);
+    eventSource = createBridgeLogStream();
+    if (eventSource) {
       eventSource.addEventListener('print-logs', async (event) => {
         if (!active) return;
         try {
@@ -208,14 +197,7 @@ export default function PrintTrackerTool() {
       .join('\n');
 
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `ShopToolsHub-Print-Log-${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadBlob(blob, `ShopToolsHub-Print-Log-${new Date().toISOString().slice(0, 10)}.csv`);
   };
 
   const handleClearLogs = async () => {
@@ -225,7 +207,7 @@ export default function PrintTrackerTool() {
     }
     try {
       if (bridgeOnline) {
-        await fetch(`${BRIDGE_BASE_URL}/print-logs`, { method: 'DELETE' }).catch(() => {});
+        await clearBridgePrintLogs();
       }
       if (cloudOk) {
         await clearCloudPrintLogs();
@@ -249,82 +231,67 @@ export default function PrintTrackerTool() {
 
   return (
     <div className="space-y-6">
-      {/* Top Bar */}
-      <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-400 dark:ring-emerald-900">
-            <BarChart3 className="h-5 w-5" />
-          </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white sm:text-xl">
-                Print Activity &amp; Counter
-              </h1>
-
-              {bridgeOnline ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-900">
-                  <Wifi className="h-3.5 w-3.5" />
-                  Bridge Connected
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 ring-1 ring-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-900">
-                  <WifiOff className="h-3.5 w-3.5" />
-                  Bridge Offline
-                </span>
-              )}
-
-              {cloudOk ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 ring-1 ring-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:ring-indigo-900">
-                  <Cloud className="h-3.5 w-3.5" />
-                  Supabase Synced
-                </span>
-              ) : tableMissing ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 ring-1 ring-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-900">
-                  <TriangleAlert className="h-3.5 w-3.5" />
-                  Migration Required
-                </span>
-              ) : null}
-            </div>
-            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-              Live page counts across PDFs and photos, synced automatically to Supabase.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={loadCombinedLogs}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-          >
-            <RefreshCw className="h-3.5 w-3.5" />
-            Refresh
-          </button>
-          <button
-            type="button"
-            disabled={filteredLogs.length === 0}
-            onClick={handleExportCsv}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Download className="h-3.5 w-3.5" />
-            Export CSV
-          </button>
-          <button
-            type="button"
-            disabled={(!bridgeOnline && !cloudOk) || logs.length === 0}
-            onClick={handleClearLogs}
-            onBlur={() => setConfirmClear(false)}
-            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
-              confirmClear
-                ? 'border-rose-600 bg-rose-600 text-white hover:bg-rose-700'
-                : 'border-slate-200 bg-white text-slate-600 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-rose-900 dark:hover:bg-rose-950/60 dark:hover:text-rose-300'
-            }`}
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-            {confirmClear ? 'Confirm Clear?' : 'Clear History'}
-          </button>
-        </div>
-      </div>
+      <ToolHeader
+        icon={BarChart3}
+        iconClassName="bg-emerald-50 text-emerald-600 ring-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-400 dark:ring-emerald-900"
+        title="Print Activity & Counter"
+        description="Live page counts across PDFs and photos, synced automatically to Supabase."
+        badges={
+          <>
+            <BridgeStatusBadge
+              online={bridgeOnline}
+              onlineLabel="Bridge Connected"
+              offlineLabel="Bridge Offline"
+            />
+            {cloudOk ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 ring-1 ring-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:ring-indigo-900">
+                <Cloud className="h-3.5 w-3.5" />
+                Supabase Synced
+              </span>
+            ) : tableMissing ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 ring-1 ring-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-900">
+                <TriangleAlert className="h-3.5 w-3.5" />
+                Migration Required
+              </span>
+            ) : null}
+          </>
+        }
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={loadCombinedLogs}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              Refresh
+            </button>
+            <button
+              type="button"
+              disabled={filteredLogs.length === 0}
+              onClick={handleExportCsv}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Export CSV
+            </button>
+            <button
+              type="button"
+              disabled={(!bridgeOnline && !cloudOk) || logs.length === 0}
+              onClick={handleClearLogs}
+              onBlur={() => setConfirmClear(false)}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                confirmClear
+                  ? 'border-rose-600 bg-rose-600 text-white hover:bg-rose-700'
+                  : 'border-slate-200 bg-white text-slate-600 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-rose-900 dark:hover:bg-rose-950/60 dark:hover:text-rose-300'
+              }`}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              {confirmClear ? 'Confirm Clear?' : 'Clear History'}
+            </button>
+          </>
+        }
+      />
 
       {!loading && tableMissing && (
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-900 dark:bg-amber-950/40">

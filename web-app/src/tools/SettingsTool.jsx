@@ -16,11 +16,13 @@ import {
   TriangleAlert,
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
+import ToolHeader from '../components/ToolHeader';
 import {
   DESKTOP_INSTALLER_URL,
   DESKTOP_RELEASES_PAGE_URL,
 } from '../config/appLinks';
 import { isSupabaseConfigured, supabaseUrl } from '../lib/supabaseClient';
+import { fetchBridgePrintLogs } from '../utils/bridgeClient';
 import {
   fetchCloudPrintLogs,
   getDeviceName,
@@ -28,8 +30,6 @@ import {
   setDeviceName,
   syncLogsToSupabase,
 } from '../utils/printSync';
-
-const BRIDGE_BASE_URL = 'http://localhost:9100';
 
 export default function SettingsTool({ themeMode, onChangeTheme }) {
   const [deviceLabel, setDeviceLabel] = useState(() => getDeviceName());
@@ -82,13 +82,11 @@ export default function SettingsTool({ themeMode, onChangeTheme }) {
     setSyncing(true);
     setSyncMessage(null);
     try {
-      const bridgeRes = await fetch(`${BRIDGE_BASE_URL}/print-logs`);
-      if (!bridgeRes.ok) {
+      const bridgeData = await fetchBridgePrintLogs();
+      if (!bridgeData.online) {
         throw new Error('Local Bridge is offline');
       }
-      const data = await bridgeRes.json();
-      const localLogs = Array.isArray(data?.logs) ? data.logs : [];
-      const result = await syncLogsToSupabase(localLogs, deviceLabel);
+      const result = await syncLogsToSupabase(bridgeData.logs, deviceLabel);
 
       if (!result.ok) {
         throw new Error(result.error || 'Supabase sync failed');
@@ -146,20 +144,11 @@ export default function SettingsTool({ themeMode, onChangeTheme }) {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      {/* Header */}
-      <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100 dark:bg-indigo-950/60 dark:text-indigo-400 dark:ring-indigo-900">
-          <Settings className="h-5 w-5" />
-        </div>
-        <div>
-          <h1 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white sm:text-xl">
-            Settings
-          </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Customize appearance and manage Supabase cloud print tracking.
-          </p>
-        </div>
-      </div>
+      <ToolHeader
+        icon={Settings}
+        title="Settings"
+        description="Customize appearance and manage Supabase cloud print tracking."
+      />
 
       {/* Appearance Section */}
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-6">

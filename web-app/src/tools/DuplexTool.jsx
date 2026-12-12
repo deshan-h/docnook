@@ -1,9 +1,7 @@
 import {
-  AlertCircle,
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
-  CheckCircle2,
   CreditCard,
   Download,
   Eraser,
@@ -17,22 +15,27 @@ import {
   RotateCw,
   SlidersHorizontal,
   Trash2,
-  Wifi,
-  WifiOff,
-  X,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import BridgeStatusBadge from '../components/BridgeStatusBadge';
+import FeedbackBanner from '../components/FeedbackBanner';
 import PdfViewerModal from '../components/PdfViewerModal';
+import { useLocalBridge } from '../hooks/useLocalBridge';
+import {
+  openPdfInDesktopApp,
+  printDirectViaBridge,
+} from '../utils/bridgeClient';
+import {
+  downloadPdfBytes,
+  printPdfBytesInBrowser,
+} from '../utils/browserFileActions';
 import {
   generateDuplexPdf,
   generateOrderedPdf,
   uint8ArrayToBase64,
 } from '../utils/pdfBuilder';
-
-const BRIDGE_BASE_URL = 'http://localhost:9100';
-const BRIDGE_POLL_INTERVAL_MS = 5000;
 
 let nextItemId = 1;
 function createImageCard(file) {
@@ -43,56 +46,6 @@ function createImageCard(file) {
     previewUrl: URL.createObjectURL(file),
     rotationDeg: 0,
   };
-}
-
-function downloadBytes(bytes, filename) {
-  const blob = new Blob([bytes], { type: 'application/pdf' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-function printBytesInBrowser(bytes) {
-  const blob = new Blob([bytes], { type: 'application/pdf' });
-  const url = URL.createObjectURL(blob);
-  const iframe = document.createElement('iframe');
-  iframe.style.position = 'fixed';
-  iframe.style.right = '0';
-  iframe.style.bottom = '0';
-  iframe.style.width = '1px';
-  iframe.style.height = '1px';
-  iframe.style.opacity = '0';
-  iframe.style.pointerEvents = 'none';
-  iframe.style.border = '0';
-  iframe.src = url;
-
-  const cleanup = () => {
-    setTimeout(() => {
-      iframe.remove();
-      URL.revokeObjectURL(url);
-    }, 1000);
-  };
-
-  iframe.onload = () => {
-    try {
-      const win = iframe.contentWindow;
-      if (win) {
-        win.addEventListener('afterprint', cleanup, { once: true });
-        win.focus();
-        win.print();
-      }
-    } catch {
-      cleanup();
-    }
-  };
-
-  setTimeout(cleanup, 120000);
-  document.body.appendChild(iframe);
 }
 
 function itemsToDuplexSheets(items) {
@@ -111,9 +64,13 @@ export default function DuplexTool() {
   const [items, setItems] = useState([]);
   const [selectedIds, setSelectedIds] = useState([]);
   const [thumbScale, setThumbScale] = useState(2); // 1 = compact, 2 = medium, 3 = large
-  const [bridgeOnline, setBridgeOnline] = useState(false);
-  const [printers, setPrinters] = useState([]);
-  const [selectedPrinter, setSelectedPrinter] = useState('');
+  const {
+    bridgeOnline,
+    printers,
+    selectedPrinter,
+    setSelectedPrinter,
+    refreshPrinters,
+  } = useLocalBridge({ includePrinters: true });
 
   // Settings
   const [workflowMode, setWorkflowMode] = useState('ordered'); // 'ordered' | 'duplex-split'
@@ -165,57 +122,6 @@ export default function DuplexTool() {
       trackedUrls.clear();
     };
   }, []);
-
-  const fetchPrinters = useCallback(async () => {
-    try {
-      const res = await fetch(`${BRIDGE_BASE_URL}/printers`);
-      if (!res.ok) return;
-      const data = await res.json();
-      const list = Array.isArray(data?.printers) ? data.printers : [];
-      setPrinters(list);
-      setSelectedPrinter((current) => {
-        if (current && list.some((p) => (p.name || p.deviceId) === current)) {
-          return current;
-        }
-        return data?.defaultPrinter || list[0]?.name || list[0]?.deviceId || '';
-      });
-    } catch {
-      // ignore when bridge offline
-    }
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-
-    async function checkBridgeStatus() {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 2500);
-      try {
-        const res = await fetch(`${BRIDGE_BASE_URL}/status`, {
-          method: 'GET',
-          signal: controller.signal,
-        });
-        if (!res.ok) throw new Error('offline');
-        const data = await res.json();
-        if (active) {
-          const online = data?.status === 'online';
-          setBridgeOnline(online);
-          if (online) fetchPrinters();
-        }
-      } catch {
-        if (active) setBridgeOnline(false);
-      } finally {
-        clearTimeout(timeout);
-      }
-    }
-
-    checkBridgeStatus();
-    const interval = setInterval(checkBridgeStatus, BRIDGE_POLL_INTERVAL_MS);
-    return () => {
-      active = false;
-      clearInterval(interval);
-    };
-  }, [fetchPrinters]);
 
   const addFiles = useCallback(
     (fileList) => {
@@ -448,20 +354,6 @@ export default function DuplexTool() {
     ]
   );
 
-  const openPdfInElectron = async (pdfBytes, fileName, side = 'DOCUMENT') => {
-    const pdfBase64 = uint8ArrayToBase64(pdfBytes);
-    const res = await fetch(`${BRIDGE_BASE_URL}/open-in-app`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ pdfBase64, side, fileName }),
-    });
-    const result = await res.json().catch(() => ({}));
-    if (!res.ok || !result.success) {
-      throw new Error(result.error || 'Could not open PDF in ShopToolsHub Print Studio.');
-    }
-    return result;
-  };
-
   const handlePrimaryPrint = async () => {
     if (items.length === 0) {
       setFeedback({
@@ -478,11 +370,11 @@ export default function DuplexTool() {
       const pdfBytes = await buildOrderedPdfBytes();
 
       if (bridgeOnline) {
-        await openPdfInElectron(
+        await openPdfInDesktopApp({
           pdfBytes,
-          `ShopToolsHub-Ordered-${items.length}pages.pdf`,
-          'ORDERED'
-        );
+          fileName: `ShopToolsHub-Ordered-${items.length}pages.pdf`,
+          side: 'ORDERED',
+        });
         setFeedback({
           type: 'success',
           message: `Opened ${items.length} arranged image${items.length === 1 ? '' : 's'} in ShopToolsHub Print Studio in exact order.`,
@@ -509,7 +401,7 @@ export default function DuplexTool() {
 
     try {
       const pdfBytes = await buildOrderedPdfBytes();
-      downloadBytes(pdfBytes, 'ShopToolsHub-Document.pdf');
+      downloadPdfBytes(pdfBytes, 'ShopToolsHub-Document.pdf');
       setFeedback({
         type: 'success',
         message: `Saved ShopToolsHub-Document.pdf (${items.length} image${items.length === 1 ? '' : 's'}).`,
@@ -562,17 +454,17 @@ export default function DuplexTool() {
       const sideLabel = side === 'front' ? 'FRONT' : 'BACK';
 
       if (action === 'open-in-app') {
-        await openPdfInElectron(
-          bytes,
-          `ShopToolsHub-Duplex-${sideLabel}.pdf`,
-          sideLabel
-        );
+        await openPdfInDesktopApp({
+          pdfBytes: bytes,
+          fileName: `ShopToolsHub-Duplex-${sideLabel}.pdf`,
+          side: sideLabel,
+        });
         setFeedback({
           type: 'success',
           message: `Opened ${sideLabel} PDF in ShopToolsHub Print Studio.`,
         });
       } else if (action === 'download') {
-        downloadBytes(bytes, `ShopToolsHub-Duplex-${sideLabel}.pdf`);
+        downloadPdfBytes(bytes, `ShopToolsHub-Duplex-${sideLabel}.pdf`);
       }
     } catch (error) {
       setFeedback({
@@ -593,21 +485,13 @@ export default function DuplexTool() {
 
     setBusyAction(`direct-print-${side}`);
     try {
-      const res = await fetch(`${BRIDGE_BASE_URL}/print-direct`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...options,
-          pdfBase64: targetPdfBase64,
-          side: side === 'front' ? 'FRONT' : 'BACK',
-          printer: options.printer ?? (selectedPrinter || undefined),
-          skipTransform: Boolean(options?.pdfBase64Override),
-        }),
+      const result = await printDirectViaBridge({
+        ...options,
+        pdfBase64: targetPdfBase64,
+        side: side === 'front' ? 'FRONT' : 'BACK',
+        printer: options.printer ?? (selectedPrinter || undefined),
+        skipTransform: Boolean(options?.pdfBase64Override),
       });
-      const result = await res.json().catch(() => ({}));
-      if (!res.ok || !result.success) {
-        throw new Error(result.error || 'Direct print failed.');
-      }
       setFeedback({
         type: 'success',
         message: `Printed directly to "${result.printer}".`,
@@ -627,13 +511,13 @@ export default function DuplexTool() {
   const handleViewerBrowserPrint = (side) => {
     const bytes = pdfBytesBySide[side];
     if (!bytes) return;
-    printBytesInBrowser(bytes);
+    printPdfBytesInBrowser(bytes);
   };
 
   const handleViewerDownload = (side) => {
     const bytes = pdfBytesBySide[side];
     if (!bytes) return;
-    downloadBytes(
+    downloadPdfBytes(
       bytes,
       workflowMode === 'duplex-split'
         ? `ShopToolsHub-Duplex-${side.toUpperCase()}.pdf`
@@ -783,46 +667,11 @@ export default function DuplexTool() {
         </div>
 
         <div className="flex items-center gap-2">
-          {bridgeOnline ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-900">
-              <Wifi className="h-3.5 w-3.5" />
-              Desktop App Connected
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 ring-1 ring-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-900">
-              <WifiOff className="h-3.5 w-3.5" />
-              Browser Mode
-            </span>
-          )}
+          <BridgeStatusBadge online={bridgeOnline} />
         </div>
       </div>
 
-      {feedback && (
-        <div
-          role="status"
-          className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-2.5 text-xs font-medium ${
-            feedback.type === 'error'
-              ? 'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-900 dark:bg-rose-950/60 dark:text-rose-200'
-              : 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-200'
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            {feedback.type === 'error' ? (
-              <AlertCircle className="h-4 w-4 shrink-0" />
-            ) : (
-              <CheckCircle2 className="h-4 w-4 shrink-0" />
-            )}
-            <span>{feedback.message}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setFeedback(null)}
-            className="cursor-pointer rounded p-0.5 opacity-70 hover:opacity-100"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      )}
+      <FeedbackBanner feedback={feedback} onDismiss={() => setFeedback(null)} />
 
       {/* Main NAPS2 Split Workspace: Left Settings + Center Drag-and-Drop Grid */}
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-12">
@@ -1246,7 +1095,7 @@ export default function DuplexTool() {
         printers={printers}
         selectedPrinter={selectedPrinter}
         onSelectPrinter={setSelectedPrinter}
-        onRefreshPrinters={fetchPrinters}
+        onRefreshPrinters={refreshPrinters}
         busyPrint={busyAction?.startsWith('direct-print') ?? false}
       />
     </div>
