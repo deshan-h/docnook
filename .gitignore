@@ -18,6 +18,3 @@ logs/
 npm-debug.log*
 .DS_Store
 Thumbs.db
-
-# Supabase CLI temporary files
-supabase/.temp/
