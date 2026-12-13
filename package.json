@@ -1,14 +1,35 @@
 {
-  "name": "shoptoolshub",
-  "version": "1.0.0",
+  "name": "docnook",
   "private": true,
-  "description": "ShopToolsHub workspace scripts for the web app and desktop print bridge",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "DocNook — 100% browser-based PDF, print layout, OCR, QR, and compression toolkit",
   "scripts": {
-    "dev": "npm --prefix web-app run dev",
-    "build": "npm --prefix web-app run build",
-    "lint": "npm --prefix web-app run lint",
-    "start:desktop": "npm --prefix local-bridge start",
-    "start:bridge": "npm --prefix local-bridge run bridge",
-    "build:installer": "npm --prefix local-bridge run build:installer"
+    "dev": "vite",
+    "build": "vite build",
+    "lint": "eslint .",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "lucide-react": "^1.89.0",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^5.6.205",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tesseract.js": "^7.0.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "eslint": "^10.15.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^17.14.0",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.0"
   }
 }
