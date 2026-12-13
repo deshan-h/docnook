@@ -16,11 +16,11 @@ export const TOOL_CATEGORIES = [
 export const TOOLS_REGISTRY = [
   {
     id: 'duplex-studio',
-    name: 'Duplex Image Studio',
+    name: 'Images to PDF',
     description:
-      'Arrange images by drag-and-drop onto calibrated A4 sheets with N-up layouts, crop marks, duplex split, and instant PDF download.',
-    category: 'print',
-    categoryLabel: 'Print & Layout',
+      'Drag & drop JPG, PNG, or WebP images, arrange the exact page order, rotate or reorder, and download or preview your PDF.',
+    category: 'pdf',
+    categoryLabel: 'PDF Utilities',
     ready: true,
     icon: Layers,
     accentClass: 'bg-indigo-50 text-indigo-600 ring-indigo-100 dark:bg-indigo-950/60 dark:text-indigo-400 dark:ring-indigo-900',

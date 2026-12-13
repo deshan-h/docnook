@@ -2,7 +2,6 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
-  CreditCard,
   Download,
   Eraser,
   Eye,
@@ -10,10 +9,7 @@ import {
   FolderOpen,
   ImagePlus,
   Loader2,
-  Printer,
-  RefreshCw,
   RotateCw,
-  SlidersHorizontal,
   Trash2,
   ZoomIn,
   ZoomOut,
@@ -25,10 +21,7 @@ import {
   downloadPdfBytes,
   printPdfBytesInBrowser,
 } from '../utils/browserFileActions';
-import {
-  generateDuplexPdf,
-  generateOrderedPdf,
-} from '../utils/pdfBuilder';
+import { generateOrderedPdf } from '../utils/pdfBuilder';
 
 let nextItemId = 1;
 function createImageCard(file) {
@@ -41,35 +34,10 @@ function createImageCard(file) {
   };
 }
 
-function itemsToDuplexSheets(items) {
-  const sheets = [];
-  for (let i = 0; i < items.length; i += 2) {
-    sheets.push({
-      id: `sheet-${i}`,
-      front: items[i] || null,
-      back: items[i + 1] || null,
-    });
-  }
-  return sheets;
-}
-
 export default function DuplexTool() {
   const [items, setItems] = useState([]);
   const [selectedIds, setSelectedIds] = useState([]);
   const [thumbScale, setThumbScale] = useState(2); // 1 = compact, 2 = medium, 3 = large
-
-  // Settings
-  const [workflowMode, setWorkflowMode] = useState('ordered'); // 'ordered' | 'duplex-split'
-  const [layoutMode, setLayoutMode] = useState('1-up');
-  const [nicPreset, setNicPreset] = useState(false);
-  const [pageOrientation, setPageOrientation] = useState('auto');
-  const [marginMm, setMarginMm] = useState(10);
-
-  // Duplex-split specific settings
-  const [flipDirection, setFlipDirection] = useState('long');
-  const [reverseBackOrder, setReverseBackOrder] = useState(true);
-  const [backOffsetXMm, setBackOffsetXMm] = useState(0);
-  const [backOffsetYMm, setBackOffsetYMm] = useState(0);
 
   // Drag & Drop state
   const [draggedId, setDraggedId] = useState(null);
@@ -306,74 +274,12 @@ export default function DuplexTool() {
   const buildOrderedPdfBytes = useCallback(async () => {
     return generateOrderedPdf({
       items,
-      layoutMode,
-      nicPreset: layoutMode === '4-up' && nicPreset,
-      marginMm,
-      pageOrientation,
+      layoutMode: '1-up',
+      nicPreset: false,
+      marginMm: 10,
+      pageOrientation: 'auto',
     });
-  }, [items, layoutMode, nicPreset, marginMm, pageOrientation]);
-
-  const buildDuplexSideBytes = useCallback(
-    async (side) => {
-      const sheets = itemsToDuplexSheets(items);
-      return generateDuplexPdf({
-        sheets,
-        side,
-        layoutMode,
-        nicPreset: layoutMode === '4-up' && nicPreset,
-        flipDirection,
-        reverseBackOrder,
-        marginMm,
-        backOffsetXMm,
-        backOffsetYMm,
-      });
-    },
-    [
-      items,
-      layoutMode,
-      nicPreset,
-      flipDirection,
-      reverseBackOrder,
-      marginMm,
-      backOffsetXMm,
-      backOffsetYMm,
-    ]
-  );
-
-  const handlePrimaryPrint = async () => {
-    if (items.length === 0) {
-      setFeedback({
-        type: 'error',
-        message: 'Drop or import images first to print.',
-      });
-      return;
-    }
-
-    setBusyAction('print-ordered');
-    setFeedback(null);
-
-    try {
-      if (workflowMode === 'duplex-split') {
-        const [fBytes, bBytes] = await Promise.all([
-          buildDuplexSideBytes('front'),
-          buildDuplexSideBytes('back'),
-        ]);
-        setPdfBytesBySide({ front: fBytes, back: bBytes });
-      } else {
-        const pdfBytes = await buildOrderedPdfBytes();
-        setPdfBytesBySide({ front: pdfBytes, back: pdfBytes });
-      }
-      setViewerSide('front');
-      setViewerOpen(true);
-    } catch (error) {
-      setFeedback({
-        type: 'error',
-        message: error instanceof Error ? error.message : 'Unable to prepare PDF.',
-      });
-    } finally {
-      setBusyAction(null);
-    }
-  };
+  }, [items]);
 
   const handleSaveOrderedPdf = async () => {
     if (items.length === 0) return;
@@ -382,10 +288,10 @@ export default function DuplexTool() {
 
     try {
       const pdfBytes = await buildOrderedPdfBytes();
-      downloadPdfBytes(pdfBytes, 'ShopToolsHub-Document.pdf');
+      downloadPdfBytes(pdfBytes, 'ShopToolsHub-Images.pdf');
       setFeedback({
         type: 'success',
-        message: `Downloaded ShopToolsHub-Document.pdf (${items.length} image${items.length === 1 ? '' : 's'}).`,
+        message: `Downloaded ShopToolsHub-Images.pdf (${items.length} image${items.length === 1 ? '' : 's'}).`,
       });
     } catch (error) {
       setFeedback({
@@ -404,16 +310,8 @@ export default function DuplexTool() {
     setViewerGenerating(true);
 
     try {
-      if (workflowMode === 'duplex-split') {
-        const [fBytes, bBytes] = await Promise.all([
-          buildDuplexSideBytes('front'),
-          buildDuplexSideBytes('back'),
-        ]);
-        setPdfBytesBySide({ front: fBytes, back: bBytes });
-      } else {
-        const bytes = await buildOrderedPdfBytes();
-        setPdfBytesBySide({ front: bytes, back: bytes });
-      }
+      const bytes = await buildOrderedPdfBytes();
+      setPdfBytesBySide({ front: bytes, back: bytes });
     } catch (error) {
       setFeedback({
         type: 'error',
@@ -422,29 +320,6 @@ export default function DuplexTool() {
       setViewerOpen(false);
     } finally {
       setViewerGenerating(false);
-    }
-  };
-
-  const handleDuplexSideDownload = async (side) => {
-    if (items.length === 0) return;
-    setBusyAction(`download-${side}`);
-    setFeedback(null);
-
-    try {
-      const bytes = await buildDuplexSideBytes(side);
-      const sideLabel = side === 'front' ? 'FRONT' : 'BACK';
-      downloadPdfBytes(bytes, `ShopToolsHub-Duplex-${sideLabel}.pdf`);
-      setFeedback({
-        type: 'success',
-        message: `Downloaded ShopToolsHub-Duplex-${sideLabel}.pdf.`,
-      });
-    } catch (error) {
-      setFeedback({
-        type: 'error',
-        message: error instanceof Error ? error.message : 'Operation failed.',
-      });
-    } finally {
-      setBusyAction(null);
     }
   };
 
@@ -457,12 +332,7 @@ export default function DuplexTool() {
   const handleViewerDownload = (side) => {
     const bytes = pdfBytesBySide[side];
     if (!bytes) return;
-    downloadPdfBytes(
-      bytes,
-      workflowMode === 'duplex-split'
-        ? `ShopToolsHub-Duplex-${side.toUpperCase()}.pdf`
-        : 'ShopToolsHub-Document.pdf'
-    );
+    downloadPdfBytes(bytes, 'ShopToolsHub-Images.pdf');
   };
 
   const gridColsClass =
@@ -476,9 +346,9 @@ export default function DuplexTool() {
     thumbScale === 1 ? 'h-36' : thumbScale === 3 ? 'h-64' : 'h-48';
 
   return (
-    <div className="flex h-full flex-col gap-4">
-      {/* Top NAPS2-Style Action Ribbon Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+    <div className="flex h-full flex-col gap-3">
+      {/* Top Action Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-wrap items-center gap-1">
           <input
             ref={fileInputRef}
@@ -497,32 +367,6 @@ export default function DuplexTool() {
             label="Import"
             onClick={() => fileInputRef.current?.click()}
             accent="text-amber-600 dark:text-amber-400"
-          />
-
-          <RibbonButton
-            icon={busyAction === 'save-pdf' ? Loader2 : Download}
-            label="Download"
-            disabled={items.length === 0 || busyAction !== null}
-            onClick={handleSaveOrderedPdf}
-            primary
-            spinning={busyAction === 'save-pdf'}
-          />
-
-          <RibbonButton
-            icon={busyAction === 'print-ordered' ? Loader2 : Printer}
-            label="Print"
-            disabled={items.length === 0 || busyAction !== null}
-            onClick={handlePrimaryPrint}
-            accent="text-rose-600 dark:text-rose-400"
-            spinning={busyAction === 'print-ordered'}
-          />
-
-          <RibbonButton
-            icon={Eye}
-            label="Preview"
-            disabled={items.length === 0 || busyAction !== null}
-            onClick={() => handleOpenPreviewModal('front')}
-            accent="text-indigo-600 dark:text-indigo-400"
           />
 
           <div className="mx-1 h-8 w-px bg-slate-200 dark:bg-slate-700" />
@@ -608,275 +452,53 @@ export default function DuplexTool() {
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center rounded bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+          <span className="inline-flex items-center rounded bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
             {items.length} {items.length === 1 ? 'Image' : 'Images'}
           </span>
+
+          <button
+            type="button"
+            disabled={items.length === 0 || busyAction !== null}
+            onClick={() => handleOpenPreviewModal('front')}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+          >
+            <Eye className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
+            Preview
+          </button>
+
+          <button
+            type="button"
+            disabled={items.length === 0 || busyAction !== null}
+            onClick={handleSaveOrderedPdf}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            {busyAction === 'save-pdf' ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Download className="h-3.5 w-3.5" />
+            )}
+            Download PDF
+          </button>
         </div>
       </div>
 
       <FeedbackBanner feedback={feedback} onDismiss={() => setFeedback(null)} />
 
-      {/* Main NAPS2 Split Workspace: Left Settings + Center Drag-and-Drop Grid */}
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-12">
-        {/* Left Settings Panel */}
-        <aside className="space-y-4 overflow-y-auto rounded-lg border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900 lg:col-span-3">
-          <div className="flex items-center gap-2 border-b border-slate-100 pb-2.5 dark:border-slate-800">
-            <SlidersHorizontal className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
-              Page &amp; Print Setup
-            </h2>
-          </div>
-
-          {/* Workflow Mode */}
-          <div>
-            <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-              Output Mode
-            </label>
-            <div className="space-y-1.5">
-              <button
-                type="button"
-                onClick={() => setWorkflowMode('ordered')}
-                className={`w-full cursor-pointer rounded-md border px-3 py-2 text-left transition ${
-                  workflowMode === 'ordered'
-                    ? 'border-indigo-600 bg-indigo-50/70 text-indigo-950 ring-1 ring-indigo-600 dark:border-indigo-500 dark:bg-indigo-950/60 dark:text-indigo-100'
-                    : 'border-slate-200 bg-slate-50/60 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-950/50 dark:text-slate-300'
-                }`}
-              >
-                <div className="text-xs font-bold">Ordered PDF (Default)</div>
-                <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Exports a single PDF in your exact arranged order.
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setWorkflowMode('duplex-split')}
-                className={`w-full cursor-pointer rounded-md border px-3 py-2 text-left transition ${
-                  workflowMode === 'duplex-split'
-                    ? 'border-indigo-600 bg-indigo-50/70 text-indigo-950 ring-1 ring-indigo-600 dark:border-indigo-500 dark:bg-indigo-950/60 dark:text-indigo-100'
-                    : 'border-slate-200 bg-slate-50/60 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-950/50 dark:text-slate-300'
-                }`}
-              >
-                <div className="text-xs font-bold">2-Step Duplex Split</div>
-                <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Pairs cards (1+2, 3+4…) into separate Front &amp; Back PDFs.
-                </div>
-              </button>
-            </div>
-          </div>
-
-          {/* Layout Mode */}
-          <div>
-            <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-              Sheet Layout (A4)
-            </label>
-            <div className="grid grid-cols-3 gap-1.5">
-              {[
-                { id: '1-up', title: '1-up' },
-                { id: '2-up', title: '2-up' },
-                { id: '4-up', title: '4-up' },
-              ].map((mode) => (
-                <button
-                  key={mode.id}
-                  type="button"
-                  onClick={() => setLayoutMode(mode.id)}
-                  className={`cursor-pointer rounded-lg border py-2 text-xs font-bold transition ${
-                    layoutMode === mode.id
-                      ? 'border-indigo-600 bg-indigo-50 text-indigo-900 ring-1 ring-indigo-600 dark:border-indigo-500 dark:bg-indigo-950/60 dark:text-indigo-100'
-                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300'
-                  }`}
-                >
-                  {mode.title}
-                </button>
-              ))}
-            </div>
-
-            {layoutMode === '4-up' && (
-              <label className="mt-2.5 flex cursor-pointer items-start gap-2 rounded-md border border-indigo-100 bg-indigo-50/50 p-2.5 dark:border-indigo-900 dark:bg-indigo-950/40">
-                <input
-                  type="checkbox"
-                  checked={nicPreset}
-                  onChange={(e) => setNicPreset(e.target.checked)}
-                  className="mt-0.5 rounded border-slate-300 text-indigo-600"
-                />
-                <span className="text-[11px] leading-snug text-slate-700 dark:text-slate-300">
-                  <span className="flex items-center gap-1 font-bold text-indigo-900 dark:text-indigo-200">
-                    <CreditCard className="h-3 w-3" />
-                    NIC / ID Card (85.6&times;54mm)
-                  </span>
-                </span>
-              </label>
-            )}
-          </div>
-
-          {workflowMode === 'ordered' && layoutMode === '1-up' && (
-            <div>
-              <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                Orientation
-              </label>
-              <select
-                value={pageOrientation}
-                onChange={(e) => setPageOrientation(e.target.value)}
-                className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-slate-800 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-              >
-                <option value="auto">Auto (Match Image)</option>
-                <option value="portrait">A4 Portrait</option>
-                <option value="landscape">A4 Landscape</option>
-              </select>
-            </div>
-          )}
-
-          <div>
-            <label
-              htmlFor="naps-margin-mm"
-              className="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400"
-            >
-              Margin (mm)
-            </label>
-            <input
-              id="naps-margin-mm"
-              type="number"
-              min={0}
-              max={40}
-              step={1}
-              value={marginMm}
-              onChange={(e) => setMarginMm(Number(e.target.value))}
-              className="w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-            />
-          </div>
-
-          {workflowMode === 'duplex-split' && (
-            <div className="space-y-3 border-t border-slate-100 pt-3 dark:border-slate-800">
-              <div>
-                <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                  Flip Direction
-                </label>
-                <div className="grid grid-cols-2 gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setFlipDirection('long')}
-                    className={`cursor-pointer rounded-lg border py-1.5 text-xs font-semibold ${
-                      flipDirection === 'long'
-                        ? 'border-indigo-600 bg-indigo-50 text-indigo-900 dark:bg-indigo-950/60 dark:text-indigo-100'
-                        : 'border-slate-200 dark:border-slate-700'
-                    }`}
-                  >
-                    Long (0&deg;)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setFlipDirection('short')}
-                    className={`cursor-pointer rounded-lg border py-1.5 text-xs font-semibold ${
-                      flipDirection === 'short'
-                        ? 'border-indigo-600 bg-indigo-50 text-indigo-900 dark:bg-indigo-950/60 dark:text-indigo-100'
-                        : 'border-slate-200 dark:border-slate-700'
-                    }`}
-                  >
-                    Short (180&deg;)
-                  </button>
-                </div>
-              </div>
-
-              <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-700 dark:text-slate-300">
-                <input
-                  type="checkbox"
-                  checked={reverseBackOrder}
-                  onChange={(e) => setReverseBackOrder(e.target.checked)}
-                />
-                <span>Reverse Back Order (Face-up tray)</span>
-              </label>
-
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="mb-1 block text-[11px] text-slate-500">Back X (mm)</label>
-                  <input
-                    type="number"
-                    step={0.5}
-                    value={backOffsetXMm}
-                    onChange={(e) => setBackOffsetXMm(Number(e.target.value))}
-                    className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs dark:border-slate-700 dark:bg-slate-950"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-[11px] text-slate-500">Back Y (mm)</label>
-                  <input
-                    type="number"
-                    step={0.5}
-                    value={backOffsetYMm}
-                    onChange={(e) => setBackOffsetYMm(Number(e.target.value))}
-                    className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs dark:border-slate-700 dark:bg-slate-950"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5 pt-1">
-                <button
-                  type="button"
-                  disabled={items.length === 0 || busyAction !== null}
-                  onClick={() => handleDuplexSideDownload('front')}
-                  className="w-full cursor-pointer rounded-md bg-indigo-600 py-2 text-xs font-bold text-white hover:bg-indigo-700 disabled:opacity-50"
-                >
-                  1. Download Fronts PDF
-                </button>
-                <button
-                  type="button"
-                  disabled={items.length === 0 || busyAction !== null}
-                  onClick={() => handleDuplexSideDownload('back')}
-                  className="w-full cursor-pointer rounded-md bg-slate-800 py-2 text-xs font-bold text-white hover:bg-slate-700 disabled:opacity-50"
-                >
-                  2. Download Backs PDF
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Quick Download / Preview Action Card at bottom of sidebar */}
-          <div className="space-y-2 border-t border-slate-100 pt-3 dark:border-slate-800">
-            <button
-              type="button"
-              disabled={items.length === 0 || busyAction !== null}
-              onClick={
-                workflowMode === 'duplex-split'
-                  ? () => handleDuplexSideDownload('front')
-                  : handleSaveOrderedPdf
-              }
-              className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {busyAction === 'save-pdf' ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Download className="h-4 w-4" />
-              )}
-              {workflowMode === 'duplex-split' ? 'Download Fronts PDF' : 'Download PDF'}
-            </button>
-
-            <button
-              type="button"
-              disabled={items.length === 0 || busyAction !== null}
-              onClick={() => handleOpenPreviewModal('front')}
-              className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-            >
-              <Eye className="h-3.5 w-3.5" />
-              Preview &amp; Print
-            </button>
-          </div>
-        </aside>
-
-        {/* Center NAPS2-Style Drag-and-Drop Canvas */}
-        <section
-          onDragOver={handleStageDragOver}
-          onDragLeave={(e) => {
-            if (!e.currentTarget.contains(e.relatedTarget)) {
-              setFileDragActive(false);
-            }
-          }}
-          onDrop={handleStageDrop}
-          className={`flex min-h-0 flex-col rounded-lg border bg-white shadow-xs transition dark:bg-slate-900 lg:col-span-9 ${
-            fileDragActive
-              ? 'border-2 border-dashed border-indigo-500 bg-indigo-50/40 dark:bg-indigo-950/30'
-              : 'border-slate-200 dark:border-slate-800'
-          }`}
-        >
+      {/* Full-Width Drag-and-Drop Image Organizer */}
+      <section
+        onDragOver={handleStageDragOver}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) {
+            setFileDragActive(false);
+          }
+        }}
+        onDrop={handleStageDrop}
+        className={`flex min-h-0 flex-1 flex-col rounded-lg border bg-white transition dark:bg-slate-900 ${
+          fileDragActive
+            ? 'border-2 border-dashed border-indigo-500 bg-indigo-50/40 dark:bg-indigo-950/30'
+            : 'border-slate-200 dark:border-slate-800'
+        }`}
+      >
           <div className="flex-1 overflow-y-auto p-5">
             {items.length === 0 ? (
               <div className="flex h-full min-h-80 flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-slate-50/60 p-8 text-center dark:border-slate-700 dark:bg-slate-950/40">
@@ -904,12 +526,7 @@ export default function DuplexTool() {
                   const isSelected = selectedSet.has(item.id);
                   const isDropTarget = dragOverId === item.id;
                   const isDragging = draggedId === item.id;
-                  const duplexRole =
-                    workflowMode === 'duplex-split'
-                      ? idx % 2 === 0
-                        ? `Sheet ${Math.floor(idx / 2) + 1} Front`
-                        : `Sheet ${Math.floor(idx / 2) + 1} Back`
-                      : `Page ${idx + 1}`;
+                  const duplexRole = `Page ${idx + 1}`;
 
                   return (
                     <div
@@ -933,13 +550,7 @@ export default function DuplexTool() {
                     >
                       {/* Top badge & hover actions */}
                       <div className="mb-1.5 flex items-center justify-between gap-1">
-                        <span
-                          className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${
-                            workflowMode === 'duplex-split' && idx % 2 === 1
-                              ? 'bg-slate-800 text-white dark:bg-slate-700'
-                              : 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300'
-                          }`}
-                        >
+                        <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
                           {duplexRole}
                         </span>
 
@@ -1019,13 +630,12 @@ export default function DuplexTool() {
               </span>
             </div>
 
-            <div className="flex items-center gap-2 text-[11px]">
-              <RefreshCw className="h-3 w-3 text-slate-400" />
+            <div className="flex items-center gap-1.5 text-[11px]">
+              <ArrowUpDown className="h-3 w-3 text-slate-400" />
               <span>Drag thumbnails to reorder</span>
             </div>
           </div>
         </section>
-      </div>
 
       {/* In-Browser PDF Viewer & Print Modal */}
       <PdfViewerModal
