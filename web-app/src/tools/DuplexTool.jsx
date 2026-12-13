@@ -2,6 +2,9 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
+  Columns2,
+  Compass,
+  Crop,
   Download,
   Eraser,
   Eye,
@@ -9,31 +12,46 @@ import {
   FolderOpen,
   ImagePlus,
   Loader2,
+  RotateCcw,
   RotateCw,
+  Sparkles,
   Trash2,
   Wand2,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import DocumentEditorModal from '../components/DocumentEditorModal';
 import FeedbackBanner from '../components/FeedbackBanner';
 import PdfViewerModal from '../components/PdfViewerModal';
 import {
   downloadPdfBytes,
   printPdfBytesInBrowser,
 } from '../utils/browserFileActions';
-import { detectPageNumbersForItems } from '../utils/pageNumberDetector';
+import {
+  processDocumentImage,
+  splitImageIntoTwoPages,
+} from '../utils/documentImageProcessor';
+import {
+  detectPageNumbersForItems,
+  detectUprightRotationsForItems,
+} from '../utils/pageNumberDetector';
 import { generateOrderedPdf } from '../utils/pdfBuilder';
 
 let nextItemId = 1;
-function createImageCard(file) {
+function createImageCard(file, nameOverride = null, lastModifiedOverride = null) {
+  const previewUrl = URL.createObjectURL(file);
   return {
     id: `page-item-${nextItemId++}`,
     file,
-    name: file.name,
-    previewUrl: URL.createObjectURL(file),
+    originalFile: file,
+    name: nameOverride || file.name || `page-${nextItemId}.jpg`,
+    lastModified: lastModifiedOverride ?? file.lastModified ?? Date.now(),
+    previewUrl,
+    originalPreviewUrl: previewUrl,
     rotationDeg: 0,
     detectedPage: null,
+    edited: false,
   };
 }
 
@@ -50,7 +68,8 @@ export default function DuplexTool() {
   // UI & Viewer state
   const [reorderMenuOpen, setReorderMenuOpen] = useState(false);
   const [hoverPreview, setHoverPreview] = useState(null);
-  const [ocrProgress, setOcrProgress] = useState(null);
+  const [editorState, setEditorState] = useState(null); // { itemId, tab: 'crop' | 'enhance', key }
+  const [progressInfo, setProgressInfo] = useState(null); // { label, current, total, name }
   const [busyAction, setBusyAction] = useState(null);
   const [feedback, setFeedback] = useState(null);
   const [viewerOpen, setViewerOpen] = useState(false);
@@ -177,7 +196,12 @@ export default function DuplexTool() {
 
     setItems((prev) => {
       for (const item of prev) {
-        if (idsToDelete.has(item.id)) revokeUrl(item.previewUrl);
+        if (idsToDelete.has(item.id)) {
+          revokeUrl(item.previewUrl);
+          if (item.originalPreviewUrl !== item.previewUrl) {
+            revokeUrl(item.originalPreviewUrl);
+          }
+        }
       }
       return prev.filter((item) => !idsToDelete.has(item.id));
     });
@@ -186,12 +210,267 @@ export default function DuplexTool() {
 
   const handleClearAll = () => {
     setItems((prev) => {
-      for (const item of prev) revokeUrl(item.previewUrl);
+      for (const item of prev) {
+        revokeUrl(item.previewUrl);
+        if (item.originalPreviewUrl !== item.previewUrl) {
+          revokeUrl(item.originalPreviewUrl);
+        }
+      }
       return [];
     });
     setSelectedIds([]);
     setPdfBytesBySide({ front: null, back: null });
     setFeedback(null);
+  };
+
+  const handleOpenEditor = (tab = 'enhance', targetId = null) => {
+    const resolvedId =
+      targetId ||
+      selectedIds[0] ||
+      items[0]?.id;
+    if (!resolvedId) return;
+    setHoverPreview(null);
+    setReorderMenuOpen(false);
+    setEditorState({ itemId: resolvedId, tab, key: `${resolvedId}-${tab}-${Date.now()}` });
+  };
+
+  const handleApplyEditorSingle = (itemId, processedBlob) => {
+    const nextUrl = URL.createObjectURL(processedBlob);
+    registerUrl(nextUrl);
+
+    setItems((prev) =>
+      prev.map((item) => {
+        if (item.id !== itemId) return item;
+        if (item.previewUrl !== item.originalPreviewUrl) {
+          revokeUrl(item.previewUrl);
+        }
+        return {
+          ...item,
+          file: processedBlob,
+          previewUrl: nextUrl,
+          rotationDeg: 0,
+          edited: true,
+        };
+      })
+    );
+    setEditorState(null);
+    setFeedback({
+      type: 'success',
+      message: 'Applied document cleanup / crop to selected page.',
+    });
+  };
+
+  const handleApplyAllEnhance = async (enhanceOptions) => {
+    setEditorState(null);
+    if (items.length === 0) return;
+
+    const controller = new AbortController();
+    ocrAbortRef.current = controller;
+    setBusyAction('enhance-all');
+    setFeedback(null);
+
+    const updatedBlobs = new Map();
+    try {
+      for (let i = 0; i < items.length; i += 1) {
+        if (controller.signal.aborted) break;
+        const it = items[i];
+        setProgressInfo({
+          label: 'Enhancing document pages',
+          current: i + 1,
+          total: items.length,
+          name: it.name,
+        });
+
+        const blob = await processDocumentImage(it.file || it.previewUrl, {
+          rotationDeg: it.rotationDeg,
+          ...enhanceOptions,
+        });
+        updatedBlobs.set(it.id, blob);
+      }
+
+      if (controller.signal.aborted) {
+        setFeedback({ type: 'error', message: 'Batch enhancement cancelled.' });
+        return;
+      }
+
+      setItems((prev) =>
+        prev.map((item) => {
+          const blob = updatedBlobs.get(item.id);
+          if (!blob) return item;
+          const nextUrl = URL.createObjectURL(blob);
+          registerUrl(nextUrl);
+          if (item.previewUrl !== item.originalPreviewUrl) {
+            revokeUrl(item.previewUrl);
+          }
+          return {
+            ...item,
+            file: blob,
+            previewUrl: nextUrl,
+            rotationDeg: 0,
+            edited: true,
+          };
+        })
+      );
+
+      setFeedback({
+        type: 'success',
+        message: `Enhanced all ${updatedBlobs.size} pages cleanly.`,
+      });
+    } catch (error) {
+      setFeedback({
+        type: 'error',
+        message: error instanceof Error ? error.message : 'Batch enhancement failed.',
+      });
+    } finally {
+      ocrAbortRef.current = null;
+      setProgressInfo(null);
+      setBusyAction(null);
+    }
+  };
+
+  const handleSplitSpread = async () => {
+    const targetId = selectedIds[0] || items[0]?.id;
+    if (!targetId) return;
+    const targetItem = items.find((i) => i.id === targetId);
+    if (!targetItem) return;
+
+    setBusyAction('split');
+    setFeedback(null);
+    try {
+      const [leftBlob, rightBlob] = await splitImageIntoTwoPages(
+        targetItem.file || targetItem.previewUrl,
+        targetItem.rotationDeg
+      );
+
+      const dot = targetItem.name.lastIndexOf('.');
+      const baseName = dot > 0 ? targetItem.name.slice(0, dot) : targetItem.name;
+      const leftCard = createImageCard(
+        leftBlob,
+        `${baseName} (Left).jpg`,
+        targetItem.lastModified
+      );
+      const rightCard = createImageCard(
+        rightBlob,
+        `${baseName} (Right).jpg`,
+        targetItem.lastModified
+      );
+      registerUrl(leftCard.previewUrl);
+      registerUrl(rightCard.previewUrl);
+
+      setItems((prev) => {
+        const idx = prev.findIndex((i) => i.id === targetId);
+        if (idx === -1) return prev;
+        const copy = [...prev];
+        copy.splice(idx, 1, leftCard, rightCard);
+        return copy;
+      });
+      setSelectedIds([leftCard.id]);
+
+      setFeedback({
+        type: 'success',
+        message: `Split "${targetItem.name}" into Left & Right pages.`,
+      });
+    } catch (error) {
+      setFeedback({
+        type: 'error',
+        message: error instanceof Error ? error.message : 'Unable to split image.',
+      });
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleResetSelected = () => {
+    const targets =
+      selectedIds.length > 0
+        ? selectedSet
+        : new Set(items.filter((i) => i.edited || i.rotationDeg !== 0).map((i) => i.id));
+    if (targets.size === 0) return;
+
+    let restoredCount = 0;
+    setItems((prev) =>
+      prev.map((item) => {
+        if (!targets.has(item.id)) return item;
+        if (!item.edited && item.rotationDeg === 0) return item;
+        restoredCount += 1;
+        if (item.previewUrl !== item.originalPreviewUrl) {
+          revokeUrl(item.previewUrl);
+        }
+        return {
+          ...item,
+          file: item.originalFile,
+          previewUrl: item.originalPreviewUrl,
+          rotationDeg: 0,
+          edited: false,
+        };
+      })
+    );
+
+    if (restoredCount > 0) {
+      setFeedback({
+        type: 'success',
+        message: `Restored ${restoredCount} image${restoredCount === 1 ? '' : 's'} to original.`,
+      });
+    }
+  };
+
+  const handleAutoUpright = async () => {
+    setReorderMenuOpen(false);
+    if (items.length === 0) return;
+
+    const targetList =
+      selectedIds.length > 1
+        ? items.filter((it) => selectedSet.has(it.id))
+        : items;
+
+    const controller = new AbortController();
+    ocrAbortRef.current = controller;
+    setBusyAction('ocr-upright');
+    setFeedback(null);
+    setProgressInfo({ label: 'Checking text orientation', current: 0, total: targetList.length, name: '' });
+
+    try {
+      const suggestionMap = await detectUprightRotationsForItems(targetList, {
+        signal: controller.signal,
+        onProgress: (info) =>
+          setProgressInfo({ label: 'Checking text orientation', ...info }),
+      });
+
+      if (controller.signal.aborted) {
+        setFeedback({ type: 'error', message: 'Auto-upright check cancelled.' });
+        return;
+      }
+
+      let rotatedCount = 0;
+      setItems((prev) =>
+        prev.map((it) => {
+          if (!suggestionMap.has(it.id)) return it;
+          const nextRot = suggestionMap.get(it.id);
+          if (nextRot !== it.rotationDeg) {
+            rotatedCount += 1;
+            return { ...it, rotationDeg: nextRot };
+          }
+          return it;
+        })
+      );
+
+      setFeedback({
+        type: 'success',
+        message:
+          rotatedCount > 0
+            ? `Rotated ${rotatedCount} image${rotatedCount === 1 ? '' : 's'} upright automatically.`
+            : 'All checked images are already upright.',
+      });
+    } catch (error) {
+      setFeedback({
+        type: 'error',
+        message: error instanceof Error ? error.message : 'Auto-upright detection failed.',
+      });
+    } finally {
+      ocrAbortRef.current = null;
+      setProgressInfo(null);
+      setBusyAction(null);
+    }
   };
 
   const handleReorderPreset = (mode) => {
@@ -208,7 +487,7 @@ export default function DuplexTool() {
       }
       if (mode === 'sort-date') {
         return [...prev].sort(
-          (a, b) => (a.file?.lastModified || 0) - (b.file?.lastModified || 0)
+          (a, b) => (a.lastModified || 0) - (b.lastModified || 0)
         );
       }
       if (mode === 'interleave') {
@@ -235,12 +514,13 @@ export default function DuplexTool() {
     ocrAbortRef.current = controller;
     setBusyAction('ocr-sort');
     setFeedback(null);
-    setOcrProgress({ current: 0, total: items.length, name: '' });
+    setProgressInfo({ label: 'Reading page numbers', current: 0, total: items.length, name: '' });
 
     try {
       const detectedMap = await detectPageNumbersForItems(items, {
         signal: controller.signal,
-        onProgress: (info) => setOcrProgress(info),
+        onProgress: (info) =>
+          setProgressInfo({ label: 'Reading page numbers', ...info }),
       });
 
       if (controller.signal.aborted) {
@@ -308,7 +588,7 @@ export default function DuplexTool() {
       });
     } finally {
       ocrAbortRef.current = null;
-      setOcrProgress(null);
+      setProgressInfo(null);
       setBusyAction(null);
     }
   };
@@ -475,26 +755,64 @@ export default function DuplexTool() {
           <div className="mx-1 h-8 w-px bg-slate-200 dark:bg-slate-700" />
 
           <RibbonButton
+            icon={Crop}
+            label="Crop"
+            disabled={items.length === 0 || busyAction !== null}
+            onClick={() => handleOpenEditor('crop')}
+            accent="text-indigo-600 dark:text-indigo-400"
+          />
+
+          <RibbonButton
+            icon={Sparkles}
+            label="Enhance"
+            disabled={items.length === 0 || busyAction !== null}
+            onClick={() => handleOpenEditor('enhance')}
+            accent="text-violet-600 dark:text-violet-400"
+          />
+
+          <RibbonButton
+            icon={busyAction === 'split' ? Loader2 : Columns2}
+            label="Split 2-Pg"
+            disabled={items.length === 0 || busyAction !== null}
+            onClick={handleSplitSpread}
+            accent="text-sky-600 dark:text-sky-400"
+            spinning={busyAction === 'split'}
+          />
+
+          <RibbonButton
             icon={RotateCw}
             label="Rotate"
-            disabled={items.length === 0}
+            disabled={items.length === 0 || busyAction !== null}
             onClick={() => handleRotateSelected(null)}
             accent="text-emerald-600 dark:text-emerald-400"
           />
 
           <RibbonButton
+            icon={busyAction === 'ocr-upright' ? Loader2 : Compass}
+            label="Upright"
+            disabled={items.length === 0 || busyAction !== null}
+            onClick={handleAutoUpright}
+            accent="text-teal-600 dark:text-teal-400"
+            spinning={busyAction === 'ocr-upright'}
+          />
+
+          <div className="mx-0.5 h-8 w-px bg-slate-200 dark:bg-slate-700" />
+
+          <RibbonButton
             icon={ArrowUp}
-            label="Move Up"
-            disabled={primarySelectedIndex <= 0}
+            label="Up"
+            disabled={primarySelectedIndex <= 0 || busyAction !== null}
             onClick={() => handleMoveSelected(-1)}
             accent="text-sky-600 dark:text-sky-400"
           />
 
           <RibbonButton
             icon={ArrowDown}
-            label="Move Down"
+            label="Down"
             disabled={
-              primarySelectedIndex === -1 || primarySelectedIndex >= items.length - 1
+              primarySelectedIndex === -1 ||
+              primarySelectedIndex >= items.length - 1 ||
+              busyAction !== null
             }
             onClick={() => handleMoveSelected(1)}
             accent="text-sky-600 dark:text-sky-400"
@@ -529,6 +847,15 @@ export default function DuplexTool() {
                 </button>
                 <button
                   type="button"
+                  onClick={handleAutoUpright}
+                  className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-xs font-semibold text-teal-700 hover:bg-teal-50 dark:text-teal-300 dark:hover:bg-teal-950/60"
+                >
+                  <Compass className="h-3.5 w-3.5 shrink-0" />
+                  Auto-Upright Orientation (OCR)
+                </button>
+                <div className="my-1 border-t border-slate-100 dark:border-slate-700" />
+                <button
+                  type="button"
                   onClick={() => handleReorderPreset('sort-name')}
                   className="w-full cursor-pointer rounded-md px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700"
                 >
@@ -560,12 +887,20 @@ export default function DuplexTool() {
             )}
           </div>
 
-          <div className="mx-1 h-8 w-px bg-slate-200 dark:bg-slate-700" />
+          <div className="mx-0.5 h-8 w-px bg-slate-200 dark:bg-slate-700" />
+
+          <RibbonButton
+            icon={RotateCcw}
+            label="Reset"
+            disabled={!items.some((i) => i.edited || i.rotationDeg !== 0) || busyAction !== null}
+            onClick={handleResetSelected}
+            accent="text-slate-600 dark:text-slate-300"
+          />
 
           <RibbonButton
             icon={Trash2}
             label="Delete"
-            disabled={selectedIds.length === 0}
+            disabled={selectedIds.length === 0 || busyAction !== null}
             onClick={() => handleDeleteSelected(null)}
             accent="text-rose-600 dark:text-rose-400"
           />
@@ -573,7 +908,7 @@ export default function DuplexTool() {
           <RibbonButton
             icon={Eraser}
             label="Clear"
-            disabled={items.length === 0}
+            disabled={items.length === 0 || busyAction !== null}
             onClick={handleClearAll}
             accent="text-amber-600 dark:text-amber-400"
           />
@@ -612,16 +947,16 @@ export default function DuplexTool() {
 
       <FeedbackBanner feedback={feedback} onDismiss={() => setFeedback(null)} />
 
-      {ocrProgress && (
+      {progressInfo && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-xs text-indigo-900 dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-200">
           <div className="flex items-center gap-2">
             <Loader2 className="h-3.5 w-3.5 animate-spin text-indigo-600 dark:text-indigo-400" />
             <span className="font-semibold tabular-nums">
-              Reading page numbers ({ocrProgress.current}/{ocrProgress.total})
+              {progressInfo.label} ({progressInfo.current}/{progressInfo.total})
             </span>
-            {ocrProgress.name && (
+            {progressInfo.name && (
               <span className="max-w-52 truncate text-[11px] opacity-75">
-                {ocrProgress.name}
+                {progressInfo.name}
               </span>
             )}
           </div>
@@ -716,6 +1051,11 @@ export default function DuplexTool() {
                               #{item.detectedPage}
                             </span>
                           )}
+                          {item.edited && (
+                            <span className="rounded bg-violet-50 px-1.5 py-0.5 text-[10px] font-semibold text-violet-700 dark:bg-violet-950/70 dark:text-violet-300">
+                              Cleaned
+                            </span>
+                          )}
                         </div>
 
                         <div className="flex items-center gap-0.5">
@@ -736,6 +1076,28 @@ export default function DuplexTool() {
                           </button>
 
                           <div className="flex items-center gap-0.5 opacity-0 transition group-hover:opacity-100">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleOpenEditor('crop', item.id);
+                              }}
+                              className="cursor-pointer rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-indigo-600 dark:text-slate-400 dark:hover:bg-slate-800"
+                              title="Crop & Perspective Flatten"
+                            >
+                              <Crop className="h-3 w-3" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleOpenEditor('enhance', item.id);
+                              }}
+                              className="cursor-pointer rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-violet-600 dark:text-slate-400 dark:hover:bg-slate-800"
+                              title="Enhance & Clean Scan"
+                            >
+                              <Sparkles className="h-3 w-3" />
+                            </button>
                             <button
                               type="button"
                               onClick={(e) => {
@@ -857,6 +1219,25 @@ export default function DuplexTool() {
         );
       })()}
 
+      {/* Interactive Document Crop & Enhance Studio */}
+      {(() => {
+        const editorItem = editorState
+          ? items.find((it) => it.id === editorState.itemId) || null
+          : null;
+        return (
+          <DocumentEditorModal
+            key={editorState?.key || 'editor-closed'}
+            isOpen={Boolean(editorItem)}
+            initialTab={editorState?.tab || 'enhance'}
+            item={editorItem}
+            totalCount={items.length}
+            onClose={() => setEditorState(null)}
+            onApplySingle={handleApplyEditorSingle}
+            onApplyAllEnhance={handleApplyAllEnhance}
+          />
+        );
+      })()}
+
       {/* In-Browser PDF Viewer & Print Modal */}
       <PdfViewerModal
         isOpen={viewerOpen}
@@ -894,18 +1275,18 @@ function RibbonButton({
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className={`flex min-w-14 cursor-pointer flex-col items-center justify-center gap-1 rounded-md px-2.5 py-1.5 transition disabled:cursor-not-allowed disabled:opacity-40 ${
+      className={`flex min-w-12 cursor-pointer flex-col items-center justify-center gap-1 rounded-md px-2 py-1 transition disabled:cursor-not-allowed disabled:opacity-40 ${
         primary
           ? 'bg-indigo-600 text-white shadow-xs hover:bg-indigo-700'
           : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800'
       }`}
     >
       <Icon
-        className={`h-5 w-5 ${primary ? 'text-white' : accent} ${
+        className={`h-4 w-4 ${primary ? 'text-white' : accent} ${
           spinning ? 'animate-spin' : ''
         }`}
       />
-      <span className="text-[11px] font-semibold leading-none">{label}</span>
+      <span className="text-[10.5px] font-semibold leading-none">{label}</span>
     </button>
   );
 }

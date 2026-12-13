@@ -202,3 +202,105 @@ export async function detectPageNumbersForItems(items, { onProgress, signal } = 
 
   return results;
 }
+
+function renderSampleAtRotation(img, rotationDeg) {
+  const srcW = img.naturalWidth || img.width;
+  const srcH = img.naturalHeight || img.height;
+  const rot = ((Number(rotationDeg) || 0) % 360 + 360) % 360;
+  const swap = rot === 90 || rot === 270;
+  const targetW = 540;
+  const scale = Math.min(1, targetW / Math.max(1, swap ? srcH : srcW));
+
+  const outW = Math.max(80, Math.round((swap ? srcH : srcW) * scale));
+  const outH = Math.max(80, Math.round((swap ? srcW : srcH) * scale));
+
+  const canvas = document.createElement('canvas');
+  canvas.width = outW;
+  canvas.height = outH;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, outW, outH);
+  ctx.filter = 'grayscale(100%) contrast(1.3)';
+  ctx.translate(outW / 2, outH / 2);
+  ctx.rotate((rot * Math.PI) / 180);
+  ctx.drawImage(
+    img,
+    -(srcW * scale) / 2,
+    -(srcH * scale) / 2,
+    srcW * scale,
+    srcH * scale
+  );
+  ctx.filter = 'none';
+  return canvas;
+}
+
+function scoreRecognizedText(res) {
+  const conf = Number(res?.data?.confidence) || 0;
+  const text = (res?.data?.text || '').replace(/[^a-zA-Z0-9]/g, '');
+  if (text.length < 4) return conf * 0.25;
+  return conf + Math.min(30, text.length * 0.4);
+}
+
+/**
+ * Checks if images are sideways or upside-down using cached Tesseract OCR
+ * and returns Map<itemId, suggestedRotationDeg>.
+ */
+export async function detectUprightRotationsForItems(
+  items,
+  { onProgress, signal } = {}
+) {
+  if (!Array.isArray(items) || items.length === 0) return new Map();
+
+  const { createWorker } = await import('tesseract.js');
+  const worker = await createWorker('eng');
+  const suggestions = new Map();
+
+  try {
+    for (let i = 0; i < items.length; i += 1) {
+      if (signal?.aborted) break;
+      const item = items[i];
+      onProgress?.({ current: i + 1, total: items.length, name: item.name });
+
+      const baseRot = ((Number(item.rotationDeg) || 0) % 360 + 360) % 360;
+      const source = item.file || item.previewUrl;
+      const objectUrl = source instanceof Blob ? URL.createObjectURL(source) : null;
+      const srcUrl = objectUrl || source;
+
+      try {
+        const img = await loadImageElement(srcUrl);
+        const res0 = await worker.recognize(renderSampleAtRotation(img, baseRot));
+        const alpha0 = (res0?.data?.text || '').replace(/[^a-zA-Z]/g, '').length;
+        const conf0 = Number(res0?.data?.confidence) || 0;
+
+        if (conf0 >= 70 && alpha0 >= 16) {
+          suggestions.set(item.id, baseRot);
+          continue;
+        }
+
+        let bestRot = baseRot;
+        let bestScore = scoreRecognizedText(res0);
+
+        for (const delta of [90, 180, 270]) {
+          if (signal?.aborted) break;
+          const candidateRot = (baseRot + delta) % 360;
+          const res = await worker.recognize(renderSampleAtRotation(img, candidateRot));
+          const s = scoreRecognizedText(res);
+          if (s > bestScore + 6) {
+            bestScore = s;
+            bestRot = candidateRot;
+          }
+        }
+
+        suggestions.set(item.id, bestRot);
+      } catch {
+        suggestions.set(item.id, baseRot);
+      } finally {
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+      }
+    }
+  } finally {
+    await worker.terminate().catch(() => {});
+  }
+
+  return suggestions;
+}
