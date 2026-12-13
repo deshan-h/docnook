@@ -12,7 +12,6 @@ import {
   Loader2,
   Printer,
   RotateCw,
-  SlidersHorizontal,
   Trash2,
   Upload,
   Wand2,
@@ -329,22 +328,13 @@ export default function IdCardSheetTool() {
     }
   };
 
-  const previewRows = useMemo(() => {
-    const valid = cards.filter((c) => c.front || c.back);
-    if (valid.length === 0) return [cards[0]];
-    const expanded = [];
-    for (const c of valid) {
-      for (let i = 0; i < repeatCount; i += 1) expanded.push(c);
-    }
-    return expanded.slice(0, 4);
-  }, [cards, repeatCount]);
-
   return (
     <div className="flex h-full flex-col gap-3">
       {/* Unified Action Ribbon Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex flex-wrap items-center gap-1">
-          <input
+      <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1">
+            <input
             ref={quickInputRef}
             type="file"
             accept="image/*"
@@ -461,353 +451,207 @@ export default function IdCardSheetTool() {
             )}
             Download PDF
           </button>
+          </div>
+        </div>
+
+        {/* Inline Sheet Parameters Row */}
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-slate-100 pt-2 text-xs dark:border-slate-800">
+          <div className="flex items-center gap-1.5">
+            <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              Paper
+            </span>
+            <div className="inline-flex overflow-hidden rounded-md border border-slate-300 dark:border-slate-700">
+              <button
+                type="button"
+                onClick={() => setA4Orientation('portrait')}
+                className={`cursor-pointer px-2.5 py-1 text-[11px] font-semibold ${
+                  a4Orientation === 'portrait'
+                    ? 'bg-indigo-600 text-white'
+                    : 'bg-white text-slate-700 hover:bg-slate-50 dark:bg-slate-950 dark:text-slate-300'
+                }`}
+              >
+                Portrait
+              </button>
+              <button
+                type="button"
+                onClick={() => setA4Orientation('landscape')}
+                className={`cursor-pointer border-l border-slate-300 px-2.5 py-1 text-[11px] font-semibold dark:border-slate-700 ${
+                  a4Orientation === 'landscape'
+                    ? 'bg-indigo-600 text-white'
+                    : 'bg-white text-slate-700 hover:bg-slate-50 dark:bg-slate-950 dark:text-slate-300'
+                }`}
+              >
+                Landscape
+              </button>
+            </div>
+          </div>
+
+          <label className="flex items-center gap-1.5">
+            <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              Card Size
+            </span>
+            <select
+              value={presetKey}
+              onChange={(e) => setPresetKey(e.target.value)}
+              className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-800 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+            >
+              {Object.entries(CARD_PRESETS).map(([key, info]) => (
+                <option key={key} value={key}>
+                  {info.label}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          {presetKey === 'custom' && (
+            <div className="flex items-center gap-1.5">
+              <input
+                type="number"
+                step={0.5}
+                value={customW}
+                onChange={(e) => setCustomW(Number(e.target.value))}
+                className="w-16 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs tabular-nums dark:border-slate-700 dark:bg-slate-950"
+                title="Width (mm)"
+              />
+              <span className="text-slate-400">&times;</span>
+              <input
+                type="number"
+                step={0.5}
+                value={customH}
+                onChange={(e) => setCustomH(Number(e.target.value))}
+                className="w-16 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs tabular-nums dark:border-slate-700 dark:bg-slate-950"
+                title="Height (mm)"
+              />
+              <span className="text-[11px] text-slate-400">mm</span>
+            </div>
+          )}
+
+          <label className="flex items-center gap-1.5">
+            <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              Repeat
+            </span>
+            <select
+              value={repeatCount}
+              onChange={(e) => setRepeatCount(Number(e.target.value))}
+              className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs dark:border-slate-700 dark:bg-slate-950"
+            >
+              <option value={1}>1&times;</option>
+              <option value={2}>2&times;</option>
+              <option value={3}>3&times;</option>
+              <option value={4}>4&times;</option>
+            </select>
+          </label>
+
+          <label className="flex items-center gap-1.5">
+            <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              Margin
+            </span>
+            <input
+              type="number"
+              min={4}
+              max={40}
+              value={topMarginMm}
+              onChange={(e) => setTopMarginMm(Number(e.target.value))}
+              className="w-14 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs tabular-nums dark:border-slate-700 dark:bg-slate-950"
+            />
+            <span className="text-[11px] text-slate-400">mm</span>
+          </label>
+
+          <label className="flex items-center gap-1.5">
+            <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              Gap
+            </span>
+            <input
+              type="number"
+              min={2}
+              max={25}
+              value={gapMm}
+              onChange={(e) => setGapMm(Number(e.target.value))}
+              className="w-14 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs tabular-nums dark:border-slate-700 dark:bg-slate-950"
+            />
+            <span className="text-[11px] text-slate-400">mm</span>
+          </label>
+
+          <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-300">
+            <input
+              type="checkbox"
+              checked={showBorder}
+              onChange={(e) => setShowBorder(e.target.checked)}
+              className="rounded border-slate-300 text-indigo-600"
+            />
+            <span>Border Box</span>
+          </label>
+
+          <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-300">
+            <input
+              type="checkbox"
+              checked={showCutMarks}
+              onChange={(e) => setShowCutMarks(e.target.checked)}
+              className="rounded border-slate-300 text-indigo-600"
+            />
+            <span>Cut Marks</span>
+          </label>
+
+          {sheetMode === 'duplex-sheet' && (
+            <>
+              <div className="flex items-center gap-1.5">
+                <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                  Flip
+                </span>
+                <div className="inline-flex overflow-hidden rounded-md border border-slate-300 dark:border-slate-700">
+                  <button
+                    type="button"
+                    onClick={() => setDuplexFlip('long')}
+                    className={`cursor-pointer px-2 py-1 text-[11px] font-semibold ${
+                      duplexFlip === 'long'
+                        ? 'bg-indigo-600 text-white'
+                        : 'bg-white text-slate-700 dark:bg-slate-950 dark:text-slate-300'
+                    }`}
+                  >
+                    Long (0&deg;)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDuplexFlip('short')}
+                    className={`cursor-pointer border-l border-slate-300 px-2 py-1 text-[11px] font-semibold dark:border-slate-700 ${
+                      duplexFlip === 'short'
+                        ? 'bg-indigo-600 text-white'
+                        : 'bg-white text-slate-700 dark:bg-slate-950 dark:text-slate-300'
+                    }`}
+                  >
+                    Short (180&deg;)
+                  </button>
+                </div>
+              </div>
+              <label className="flex items-center gap-1">
+                <span className="text-[11px] font-bold text-slate-500">X</span>
+                <input
+                  type="number"
+                  step={0.5}
+                  value={backOffsetXMm}
+                  onChange={(e) => setBackOffsetXMm(Number(e.target.value))}
+                  className="w-14 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs tabular-nums dark:border-slate-700 dark:bg-slate-950"
+                />
+              </label>
+              <label className="flex items-center gap-1">
+                <span className="text-[11px] font-bold text-slate-500">Y</span>
+                <input
+                  type="number"
+                  step={0.5}
+                  value={backOffsetYMm}
+                  onChange={(e) => setBackOffsetYMm(Number(e.target.value))}
+                  className="w-14 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs tabular-nums dark:border-slate-700 dark:bg-slate-950"
+                />
+              </label>
+            </>
+          )}
         </div>
       </div>
 
       <FeedbackBanner feedback={feedback} onDismiss={() => setFeedback(null)} />
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-12">
-        {/* Left Settings + Live Mini A4 Preview */}
-        <aside className="space-y-3 overflow-y-auto pr-1 lg:col-span-4">
-          <div className="space-y-4 rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex items-center gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
-              <SlidersHorizontal className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
-                NIC / ID Sheet Settings
-              </h2>
-            </div>
-
-            <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">
-                A4 Placement Mode
-              </label>
-              <div className="grid grid-cols-1 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setSheetMode('vertical-side-by-side')}
-                  className={`cursor-pointer rounded-md border p-2.5 text-left transition ${
-                    sheetMode === 'vertical-side-by-side'
-                      ? 'border-indigo-600 bg-indigo-50/70 text-indigo-950 ring-1 ring-indigo-600 dark:border-indigo-500 dark:bg-indigo-950/60 dark:text-indigo-100'
-                      : 'border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300'
-                  }`}
-                >
-                  <div className="text-xs font-bold">
-                    Vertical Side-by-Side (90&deg; Top of A4)
-                  </div>
-                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Two tall cards side-by-side at the top of A4 Portrait (Front left, Back right).
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setSheetMode('side-by-side')}
-                  className={`cursor-pointer rounded-md border p-2.5 text-left transition ${
-                    sheetMode === 'side-by-side'
-                      ? 'border-indigo-600 bg-indigo-50/70 text-indigo-950 ring-1 ring-indigo-600 dark:border-indigo-500 dark:bg-indigo-950/60 dark:text-indigo-100'
-                      : 'border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300'
-                  }`}
-                >
-                  <div className="text-xs font-bold">
-                    Horizontal Side-by-Side (0&deg;)
-                  </div>
-                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Front left &amp; Back right without 90&deg; vertical rotation.
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setSheetMode('duplex-sheet')}
-                  className={`cursor-pointer rounded-md border p-2.5 text-left transition ${
-                    sheetMode === 'duplex-sheet'
-                      ? 'border-indigo-600 bg-indigo-50/70 text-indigo-950 ring-1 ring-indigo-600 dark:border-indigo-500 dark:bg-indigo-950/60 dark:text-indigo-100'
-                      : 'border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300'
-                  }`}
-                >
-                  <div className="text-xs font-bold">
-                    Duplex Back-to-Back (2-Sided Cutouts)
-                  </div>
-                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Page 1 Fronts, Page 2 mirrored Backs for double-sided cutouts.
-                  </div>
-                </button>
-              </div>
-            </div>
-
-            <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">
-                A4 Paper Orientation
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setA4Orientation('portrait')}
-                  className={`cursor-pointer rounded-md border py-2 text-xs font-bold ${
-                    a4Orientation === 'portrait'
-                      ? 'border-indigo-600 bg-indigo-50 text-indigo-900 dark:bg-indigo-950/60 dark:text-indigo-100'
-                      : 'border-slate-200 dark:border-slate-700'
-                  }`}
-                >
-                  A4 Portrait
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setA4Orientation('landscape')}
-                  className={`cursor-pointer rounded-md border py-2 text-xs font-bold ${
-                    a4Orientation === 'landscape'
-                      ? 'border-indigo-600 bg-indigo-50 text-indigo-900 dark:bg-indigo-950/60 dark:text-indigo-100'
-                      : 'border-slate-200 dark:border-slate-700'
-                  }`}
-                >
-                  A4 Landscape
-                </button>
-              </div>
-            </div>
-
-            <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">
-                Card Size Preset
-              </label>
-              <select
-                value={presetKey}
-                onChange={(e) => setPresetKey(e.target.value)}
-                className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-              >
-                {Object.entries(CARD_PRESETS).map(([key, info]) => (
-                  <option key={key} value={key}>
-                    {info.label}
-                  </option>
-                ))}
-              </select>
-
-              {presetKey === 'custom' && (
-                <div className="mt-2 grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="mb-1 block text-[11px] text-slate-500">
-                      Width (mm)
-                    </label>
-                    <input
-                      type="number"
-                      step={0.5}
-                      value={customW}
-                      onChange={(e) => setCustomW(Number(e.target.value))}
-                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs dark:border-slate-700 dark:bg-slate-950"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-[11px] text-slate-500">
-                      Height (mm)
-                    </label>
-                    <input
-                      type="number"
-                      step={0.5}
-                      value={customH}
-                      onChange={(e) => setCustomH(Number(e.target.value))}
-                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs dark:border-slate-700 dark:bg-slate-950"
-                    />
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div className="grid grid-cols-3 gap-2">
-              <div>
-                <label className="mb-1 block text-[11px] font-medium text-slate-500">
-                  Repeat Each
-                </label>
-                <select
-                  value={repeatCount}
-                  onChange={(e) => setRepeatCount(Number(e.target.value))}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-950"
-                >
-                  <option value={1}>1&times;</option>
-                  <option value={2}>2&times;</option>
-                  <option value={3}>3&times;</option>
-                  <option value={4}>4&times;</option>
-                </select>
-              </div>
-              <div>
-                <label className="mb-1 block text-[11px] font-medium text-slate-500">
-                  Margin (mm)
-                </label>
-                <input
-                  type="number"
-                  min={4}
-                  max={40}
-                  value={topMarginMm}
-                  onChange={(e) => setTopMarginMm(Number(e.target.value))}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-950"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-[11px] font-medium text-slate-500">
-                  Gap (mm)
-                </label>
-                <input
-                  type="number"
-                  min={2}
-                  max={25}
-                  value={gapMm}
-                  onChange={(e) => setGapMm(Number(e.target.value))}
-                  className="w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-950"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2 border-t border-slate-100 pt-3 text-xs dark:border-slate-800">
-              <label className="flex cursor-pointer items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={showBorder}
-                  onChange={(e) => setShowBorder(e.target.checked)}
-                />
-                <span>Show card border outline</span>
-              </label>
-              <label className="flex cursor-pointer items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={showCutMarks}
-                  onChange={(e) => setShowCutMarks(e.target.checked)}
-                />
-                <span>Show corner cut marks</span>
-              </label>
-              <label className="flex cursor-pointer items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={bwPhotocopy}
-                  onChange={(e) => setBwPhotocopy(e.target.checked)}
-                />
-                <span>B&amp;W high-contrast photocopy filter</span>
-              </label>
-            </div>
-
-            {sheetMode === 'duplex-sheet' && (
-              <div className="space-y-2.5 border-t border-slate-100 pt-3 text-xs dark:border-slate-800">
-                <div className="font-bold uppercase text-slate-500">Duplex Alignment</div>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setDuplexFlip('long')}
-                    className={`cursor-pointer rounded-md border py-1.5 font-semibold ${
-                      duplexFlip === 'long'
-                        ? 'border-indigo-600 bg-indigo-50 text-indigo-900 dark:bg-indigo-950/60 dark:text-indigo-100'
-                        : 'border-slate-200 dark:border-slate-700'
-                    }`}
-                  >
-                    Long Edge (0&deg;)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDuplexFlip('short')}
-                    className={`cursor-pointer rounded-md border py-1.5 font-semibold ${
-                      duplexFlip === 'short'
-                        ? 'border-indigo-600 bg-indigo-50 text-indigo-900 dark:bg-indigo-950/60 dark:text-indigo-100'
-                        : 'border-slate-200 dark:border-slate-700'
-                    }`}
-                  >
-                    Short Edge (180&deg;)
-                  </button>
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="mb-1 block text-[11px] text-slate-500">
-                      Back X (mm)
-                    </label>
-                    <input
-                      type="number"
-                      step={0.5}
-                      value={backOffsetXMm}
-                      onChange={(e) => setBackOffsetXMm(Number(e.target.value))}
-                      className="w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-xs dark:border-slate-700 dark:bg-slate-950"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-[11px] text-slate-500">
-                      Back Y (mm)
-                    </label>
-                    <input
-                      type="number"
-                      step={0.5}
-                      value={backOffsetYMm}
-                      onChange={(e) => setBackOffsetYMm(Number(e.target.value))}
-                      className="w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-xs dark:border-slate-700 dark:bg-slate-950"
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Live Proportional A4 Sheet Preview */}
-          <div className="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-            <div className="mb-2.5 flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-              <span>Live A4 Sheet Preview</span>
-              <span>
-                {a4Orientation === 'landscape' ? '297 × 210 mm' : '210 × 297 mm'}
-              </span>
-            </div>
-            <div
-              className={`mx-auto overflow-hidden rounded-sm border border-slate-300 bg-white p-2.5 shadow-inner dark:border-slate-700 ${
-                a4Orientation === 'landscape'
-                  ? 'aspect-[297/210] w-full max-w-68'
-                  : 'aspect-[210/297] w-52'
-              }`}
-            >
-              <div className="flex flex-col gap-2.5 pt-2">
-                {previewRows.map((card, rIdx) => {
-                  const isVert = sheetMode === 'vertical-side-by-side';
-                  const slotAspect = isVert ? 'aspect-[54/85.6]' : 'aspect-[85.6/54]';
-                  return (
-                    <div key={`${card.id}-${rIdx}`} className="grid grid-cols-2 gap-2.5 px-2">
-                      <div
-                        className={`flex ${slotAspect} items-center justify-center overflow-hidden ${
-                          card.front ? '' : 'bg-slate-50'
-                        } ${showBorder ? 'border border-slate-400' : ''}`}
-                      >
-                        {card.front ? (
-                          <MiniCardThumb
-                            src={card.front.previewUrl}
-                            rotationDeg={card.front.rotationDeg}
-                            autoRotateVertical={isVert}
-                            bw={bwPhotocopy}
-                          />
-                        ) : (
-                          <span className="text-[8px] font-bold text-slate-400">FRONT</span>
-                        )}
-                      </div>
-                      <div
-                        className={`flex ${slotAspect} items-center justify-center overflow-hidden ${
-                          card.back ? '' : 'bg-slate-50'
-                        } ${showBorder ? 'border border-slate-400' : ''}`}
-                      >
-                        {sheetMode === 'vertical-side-by-side' || sheetMode === 'side-by-side' ? (
-                          card.back ? (
-                            <MiniCardThumb
-                              src={card.back.previewUrl}
-                              rotationDeg={card.back.rotationDeg}
-                              autoRotateVertical={isVert}
-                              bw={bwPhotocopy}
-                            />
-                          ) : (
-                            <span className="text-[8px] font-bold text-slate-400">BACK</span>
-                          )
-                        ) : card.front ? (
-                          <span className="text-[8px] font-bold text-indigo-400">2x2 FRONT</span>
-                        ) : (
-                          <span className="text-[8px] font-bold text-slate-400">EMPTY</span>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        </aside>
-
-        {/* Right Card Pair Editor */}
-        <section className="flex min-h-0 flex-col gap-3 overflow-y-auto pr-1 lg:col-span-8">
+      {/* Full-Width Card Pair Editor */}
+      <section className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pr-1">
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 dark:border-slate-800 dark:bg-slate-900">
             <div>
               <h2 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
@@ -901,7 +745,6 @@ export default function IdCardSheetTool() {
             ))}
           </div>
         </section>
-      </div>
 
       {/* Interactive Crop & Straighten Modal (auto-detects card box on open!) */}
       <CardCropModal
@@ -1053,48 +896,4 @@ function CardSlotEditor({
       </button>
     </div>
   );
-}
-
-function MiniCardThumb({ src, rotationDeg = 0, autoRotateVertical = false, bw = false }) {
-  const canvasRef = useRef(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    const img = new Image();
-    img.onload = () => {
-      if (cancelled || !canvasRef.current) return;
-      const srcW = img.naturalWidth || img.width;
-      const srcH = img.naturalHeight || img.height;
-      let rot = ((Number(rotationDeg) || 0) % 360 + 360) % 360;
-      if (autoRotateVertical) {
-        const effW = rot === 90 || rot === 270 ? srcH : srcW;
-        const effH = rot === 90 || rot === 270 ? srcW : srcH;
-        if (effW > effH) rot = (rot + 270) % 360;
-      }
-      const swap = rot === 90 || rot === 270;
-      const outW = swap ? srcH : srcW;
-      const outH = swap ? srcW : srcH;
-      const scale = Math.min(1, 200 / Math.max(outW, outH));
-      const cw = Math.max(10, Math.round(outW * scale));
-      const ch = Math.max(10, Math.round(outH * scale));
-
-      const canvas = canvasRef.current;
-      canvas.width = cw;
-      canvas.height = ch;
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, cw, ch);
-      if (bw) ctx.filter = 'grayscale(100%) contrast(1.35)';
-      ctx.translate(cw / 2, ch / 2);
-      ctx.rotate((rot * Math.PI) / 180);
-      ctx.drawImage(img, (-srcW * scale) / 2, (-srcH * scale) / 2, srcW * scale, srcH * scale);
-      ctx.filter = 'none';
-    };
-    img.src = src;
-    return () => {
-      cancelled = true;
-    };
-  }, [src, rotationDeg, autoRotateVertical, bw]);
-
-  return <canvas ref={canvasRef} className="max-h-full max-w-full object-contain" />;
 }

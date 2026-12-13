@@ -244,242 +244,198 @@ export default function BulkCompressorTool() {
   return (
     <div className="flex h-full flex-col gap-3">
       {/* Unified Action Ribbon Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex flex-wrap items-center gap-1">
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*,application/pdf,.pdf"
-            multiple
-            className="hidden"
-            onChange={(e) => {
-              handleAddFiles(e.target.files);
-              e.target.value = '';
-            }}
-          />
-          <RibbonButton
-            icon={FileUp}
-            label="Add Files"
-            accent="text-indigo-600 dark:text-indigo-400"
-            onClick={() => fileInputRef.current?.click()}
-            title="Add PDFs or JPG/PNG/WebP images"
-          />
+      <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*,application/pdf,.pdf"
+              multiple
+              className="hidden"
+              onChange={(e) => {
+                handleAddFiles(e.target.files);
+                e.target.value = '';
+              }}
+            />
+            <RibbonButton
+              icon={FileUp}
+              label="Add Files"
+              accent="text-indigo-600 dark:text-indigo-400"
+              onClick={() => fileInputRef.current?.click()}
+              title="Add PDFs or JPG/PNG/WebP images"
+            />
 
-          <div className="mx-0.5 h-8 w-px bg-slate-200 dark:bg-slate-700" />
+            <div className="mx-0.5 h-8 w-px bg-slate-200 dark:bg-slate-700" />
 
-          <RibbonButton
-            icon={Minimize2}
-            label="<= 500 KB"
-            active={presetId === '500kb'}
-            onClick={() => handleSelectPreset(TARGET_PRESETS[0])}
-            title="Compress under 500 KB"
-          />
-          <RibbonButton
-            icon={Minimize2}
-            label="<= 1 MB"
-            active={presetId === '1mb'}
-            onClick={() => handleSelectPreset(TARGET_PRESETS[1])}
-            title="Compress under 1 MB"
-          />
-          <RibbonButton
-            icon={Minimize2}
-            label="<= 2 MB"
-            active={presetId === '2mb'}
-            onClick={() => handleSelectPreset(TARGET_PRESETS[2])}
-            title="Compress under 2 MB"
-          />
-          <RibbonButton
-            icon={Minimize2}
-            label="<= 5 MB"
-            active={presetId === '5mb'}
-            onClick={() => handleSelectPreset(TARGET_PRESETS[3])}
-            title="Compress under 5 MB"
-          />
-          <RibbonButton
-            icon={SlidersHorizontal}
-            label="Custom"
-            active={presetId === 'custom'}
-            onClick={() => setPresetId('custom')}
-            title="Set custom file size target in sidebar"
-          />
+            <RibbonButton
+              icon={Minimize2}
+              label="<= 500 KB"
+              active={presetId === '500kb'}
+              onClick={() => handleSelectPreset(TARGET_PRESETS[0])}
+              title="Compress under 500 KB"
+            />
+            <RibbonButton
+              icon={Minimize2}
+              label="<= 1 MB"
+              active={presetId === '1mb'}
+              onClick={() => handleSelectPreset(TARGET_PRESETS[1])}
+              title="Compress under 1 MB"
+            />
+            <RibbonButton
+              icon={Minimize2}
+              label="<= 2 MB"
+              active={presetId === '2mb'}
+              onClick={() => handleSelectPreset(TARGET_PRESETS[2])}
+              title="Compress under 2 MB"
+            />
+            <RibbonButton
+              icon={Minimize2}
+              label="<= 5 MB"
+              active={presetId === '5mb'}
+              onClick={() => handleSelectPreset(TARGET_PRESETS[3])}
+              title="Compress under 5 MB"
+            />
+            <RibbonButton
+              icon={SlidersHorizontal}
+              label="Custom"
+              active={presetId === 'custom'}
+              onClick={() => setPresetId('custom')}
+              title="Set custom file size target"
+            />
 
-          <div className="mx-0.5 h-8 w-px bg-slate-200 dark:bg-slate-700" />
+            <div className="mx-0.5 h-8 w-px bg-slate-200 dark:bg-slate-700" />
 
-          <RibbonButton
-            icon={RefreshCw}
-            label="Re-Run"
-            disabled={items.length === 0 || compressing}
-            spinning={compressing}
-            onClick={handleRecompressAll}
-            title="Re-compress all queued files with current settings"
-          />
-          <RibbonButton
-            icon={Download}
-            label="Save Each"
-            disabled={completedItems.length === 0 || compressing}
-            onClick={handleDownloadAllIndividually}
-            title="Download compressed files individually"
-          />
-          <RibbonButton
-            icon={Eraser}
-            label="Clear"
-            accent="text-rose-600 dark:text-rose-400"
-            disabled={items.length === 0 || compressing}
-            onClick={handleClearAll}
-            title="Clear all files from queue"
-          />
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-md bg-slate-100 px-2.5 py-1 text-[11px] font-semibold tabular-nums text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-            {completedItems.length > 0
-              ? `${completedItems.length} Done · -${totals.savedPct}%`
-              : `${items.length} File${items.length === 1 ? '' : 's'} · <= ${targetLabel}`}
-          </span>
-          <button
-            type="button"
-            disabled={completedItems.length === 0 || compressing}
-            onClick={handleDownloadZip}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-indigo-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-indigo-700 disabled:opacity-50"
-          >
-            {compressing ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <FileArchive className="h-4 w-4" />
-            )}
-            Download ZIP
-          </button>
-        </div>
-      </div>
-
-      <FeedbackBanner feedback={feedback} onDismiss={() => setFeedback(null)} />
-
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-12">
-        {/* Left Settings Sidebar */}
-        <aside className="space-y-4 overflow-y-auto rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 lg:col-span-3">
-          <div className="flex items-center gap-2 border-b border-slate-100 pb-2.5 dark:border-slate-800">
-            <SlidersHorizontal className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
-              Compression Settings
-            </h2>
+            <RibbonButton
+              icon={RefreshCw}
+              label="Re-Run"
+              disabled={items.length === 0 || compressing}
+              spinning={compressing}
+              onClick={handleRecompressAll}
+              title="Re-compress all queued files with current settings"
+            />
+            <RibbonButton
+              icon={Download}
+              label="Save Each"
+              disabled={completedItems.length === 0 || compressing}
+              onClick={handleDownloadAllIndividually}
+              title="Download compressed files individually"
+            />
+            <RibbonButton
+              icon={Eraser}
+              label="Clear"
+              accent="text-rose-600 dark:text-rose-400"
+              disabled={items.length === 0 || compressing}
+              onClick={handleClearAll}
+              title="Clear all files from queue"
+            />
           </div>
 
-          <div className="grid grid-cols-2 gap-1.5">
-            {TARGET_PRESETS.map((preset) => (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() => handleSelectPreset(preset)}
-                className={`cursor-pointer rounded-md border px-2.5 py-2 text-left transition ${
-                  preset.id === 'custom' ? 'col-span-2' : ''
-                } ${
-                  presetId === preset.id
-                    ? 'border-indigo-600 bg-indigo-50/70 text-indigo-950 ring-1 ring-indigo-600 dark:border-indigo-500 dark:bg-indigo-950/60 dark:text-indigo-100'
-                    : 'border-slate-200 bg-slate-50/60 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-950/50 dark:text-slate-300'
-                }`}
-              >
-                <div className="text-xs font-bold">{preset.label}</div>
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-md bg-slate-100 px-2.5 py-1 text-[11px] font-semibold tabular-nums text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+              {completedItems.length > 0
+                ? `${completedItems.length} Done · -${totals.savedPct}%`
+                : `${items.length} File${items.length === 1 ? '' : 's'} · <= ${targetLabel}`}
+            </span>
+            <button
+              type="button"
+              disabled={completedItems.length === 0 || compressing}
+              onClick={handleDownloadZip}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-indigo-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-indigo-700 disabled:opacity-50"
+            >
+              {compressing ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <FileArchive className="h-4 w-4" />
+              )}
+              Download ZIP
+            </button>
           </div>
+        </div>
 
-          {presetId === 'custom' && (
-            <div className="grid grid-cols-2 gap-2 rounded-md border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/60">
-              <div>
-                <label className="mb-1 block text-[11px] font-semibold text-slate-500">
+        {/* Inline Compression Parameters Row */}
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-2 text-xs dark:border-slate-800">
+          <div className="flex flex-wrap items-center gap-4">
+            {presetId === 'custom' && (
+              <div className="flex items-center gap-1.5">
+                <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                   Max Size
-                </label>
+                </span>
                 <input
                   type="number"
                   min={50}
                   max={5000}
                   value={customValue}
                   onChange={(e) => setCustomValue(Number(e.target.value))}
-                  className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900"
+                  className="w-20 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs tabular-nums dark:border-slate-700 dark:bg-slate-950"
                 />
-              </div>
-              <div>
-                <label className="mb-1 block text-[11px] font-semibold text-slate-500">
-                  Unit
-                </label>
                 <select
                   value={customUnit}
                   onChange={(e) => setCustomUnit(e.target.value)}
-                  className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900"
+                  className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs dark:border-slate-700 dark:bg-slate-950"
                 >
                   <option value="MB">MB</option>
                   <option value="KB">KB</option>
                 </select>
               </div>
-            </div>
-          )}
+            )}
 
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">
-              Image Output Format
+            <label className="flex items-center gap-2 font-medium text-slate-600 dark:text-slate-300">
+              <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                Output
+              </span>
+              <select
+                value={imageFormat}
+                onChange={(e) => setImageFormat(e.target.value)}
+                className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-800 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              >
+                <option value="auto">Auto (JPG — Best for Upload Limits)</option>
+                <option value="webp">WebP (Smallest File Size)</option>
+                <option value="original">Keep Original Format</option>
+              </select>
             </label>
-            <select
-              value={imageFormat}
-              onChange={(e) => setImageFormat(e.target.value)}
-              className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-            >
-              <option value="auto">Auto (JPG — Best for Upload Limits)</option>
-              <option value="webp">WebP (Smallest File Size)</option>
-              <option value="original">Keep Original Format</option>
-            </select>
+
+            <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-300">
+              <input
+                type="checkbox"
+                checked={skipIfUnder}
+                onChange={(e) => setSkipIfUnder(e.target.checked)}
+                className="rounded border-slate-300 text-indigo-600"
+              />
+              <span>Keep files already under {targetLabel}</span>
+            </label>
           </div>
 
-          <label className="flex cursor-pointer items-start gap-2 rounded-md border border-slate-200 bg-slate-50/70 p-2.5 text-xs dark:border-slate-800 dark:bg-slate-950/60">
-            <input
-              type="checkbox"
-              checked={skipIfUnder}
-              onChange={(e) => setSkipIfUnder(e.target.checked)}
-              className="mt-0.5 rounded border-slate-300 text-indigo-600"
-            />
-            <span>
-              <strong className="block text-slate-800 dark:text-slate-200">
-                Keep files already under {targetLabel}
-              </strong>
-              <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                Avoids unnecessary re-compression when a file already meets the upload limit.
-              </span>
-            </span>
-          </label>
-
           {completedItems.length > 0 && (
-            <div className="space-y-2 border-t border-slate-100 pt-3 dark:border-slate-800">
-              <div className="rounded-md bg-emerald-50 p-3 text-xs text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200">
-                <div className="font-bold tabular-nums">
-                  Saved {totals.savedPct}% overall
-                </div>
-                <div className="mt-0.5 text-[11px] tabular-nums">
-                  {formatBytes(totals.orig)} &rarr; {formatBytes(totals.comp)} ({completedItems.length} file{completedItems.length === 1 ? '' : 's'})
-                </div>
-              </div>
+            <div className="rounded bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold tabular-nums text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+              Saved {totals.savedPct}% &middot; {formatBytes(totals.orig)} &rarr; {formatBytes(totals.comp)}
             </div>
           )}
-        </aside>
+        </div>
+      </div>
 
-        {/* Right Dropzone & File Results */}
-        <section
-          onDragOver={(e) => {
-            e.preventDefault();
-            setDragActive(true);
-          }}
-          onDragLeave={() => setDragActive(false)}
-          onDrop={(e) => {
-            e.preventDefault();
-            setDragActive(false);
-            if (e.dataTransfer?.files?.length) {
-              handleAddFiles(e.dataTransfer.files);
-            }
-          }}
-          className={`flex min-h-0 flex-col overflow-y-auto rounded-lg border bg-white p-4 transition dark:bg-slate-900 lg:col-span-9 ${
-            dragActive
-              ? 'border-2 border-dashed border-indigo-500 bg-indigo-50/40 dark:bg-indigo-950/30'
-              : 'border-slate-200 dark:border-slate-800'
-          }`}
-        >
+      <FeedbackBanner feedback={feedback} onDismiss={() => setFeedback(null)} />
+
+      {/* Full-Width Dropzone & File Results */}
+      <section
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragActive(true);
+        }}
+        onDragLeave={() => setDragActive(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragActive(false);
+          if (e.dataTransfer?.files?.length) {
+            handleAddFiles(e.dataTransfer.files);
+          }
+        }}
+        className={`flex min-h-0 flex-1 flex-col overflow-y-auto rounded-lg border bg-white p-4 transition dark:bg-slate-900 ${
+          dragActive
+            ? 'border-2 border-dashed border-indigo-500 bg-indigo-50/40 dark:bg-indigo-950/30'
+            : 'border-slate-200 dark:border-slate-800'
+        }`}
+      >
           {items.length === 0 ? (
             <div className="flex flex-1 min-h-80 flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-slate-50/60 p-8 text-center dark:border-slate-700 dark:bg-slate-950/40">
               <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-lg bg-amber-50 text-amber-600 ring-1 ring-amber-100 dark:bg-amber-950/60 dark:text-amber-400 dark:ring-amber-900">
@@ -625,7 +581,6 @@ export default function BulkCompressorTool() {
             </div>
           )}
         </section>
-      </div>
     </div>
   );
 }
