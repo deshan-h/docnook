@@ -61,8 +61,8 @@ export default function IdCardSheetTool() {
   const [customH, setCustomH] = useState(54);
   const [gapMm, setGapMm] = useState(14);
   const [topMarginMm, setTopMarginMm] = useState(22);
-  const [showBorder, setShowBorder] = useState(true);
-  const [showCutMarks, setShowCutMarks] = useState(true);
+  const [showBorder, setShowBorder] = useState(false);
+  const [showCutMarks, setShowCutMarks] = useState(false);
   const [bwPhotocopy, setBwPhotocopy] = useState(false);
 
   const [duplexFlip, setDuplexFlip] = useState('long');
@@ -761,9 +761,9 @@ export default function IdCardSheetTool() {
                   return (
                     <div key={`${card.id}-${rIdx}`} className="grid grid-cols-2 gap-2.5 px-2">
                       <div
-                        className={`flex ${slotAspect} items-center justify-center overflow-hidden bg-slate-50 ${
-                          showBorder ? 'border border-slate-400' : ''
-                        }`}
+                        className={`flex ${slotAspect} items-center justify-center overflow-hidden ${
+                          card.front ? '' : 'bg-slate-50'
+                        } ${showBorder ? 'border border-slate-400' : ''}`}
                       >
                         {card.front ? (
                           <MiniCardThumb
@@ -777,9 +777,9 @@ export default function IdCardSheetTool() {
                         )}
                       </div>
                       <div
-                        className={`flex ${slotAspect} items-center justify-center overflow-hidden bg-slate-50 ${
-                          showBorder ? 'border border-slate-400' : ''
-                        }`}
+                        className={`flex ${slotAspect} items-center justify-center overflow-hidden ${
+                          card.back ? '' : 'bg-slate-50'
+                        } ${showBorder ? 'border border-slate-400' : ''}`}
                       >
                         {sheetMode === 'vertical-side-by-side' || sheetMode === 'side-by-side' ? (
                           card.back ? (
