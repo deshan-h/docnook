@@ -20,7 +20,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!assets/|sw\\.js|manifest\\.webmanifest|favicon\\.svg|icon-).*)",
+      "source": "/((?!assets/|sw\\.js|manifest\\.webmanifest|favicon\\.svg|icon-|og-card\\.jpg).*)",
       "destination": "/index.html"
     }
   ]

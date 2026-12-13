@@ -68,6 +68,13 @@ export default function App() {
     return () => media.removeEventListener('change', applyTheme);
   }, [themeMode]);
 
+  // Tag active tool in Microsoft Clarity for per-tool usage insights
+  useEffect(() => {
+    if (typeof window.clarity === 'function') {
+      window.clarity('set', 'active_tool', activeToolId);
+    }
+  }, [activeToolId]);
+
   // PWA install prompt listener
   useEffect(() => {
     const handleBeforeInstallPrompt = (event) => {
