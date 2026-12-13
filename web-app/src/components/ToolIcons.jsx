@@ -224,3 +224,26 @@ export function SettingsToolIcon({ className = 'h-8 w-8' }) {
     </svg>
   );
 }
+
+export function AboutToolIcon({ className = 'h-8 w-8' }) {
+  return (
+    <svg viewBox="0 0 40 40" fill="none" className={className} aria-hidden="true">
+      <defs>
+        <linearGradient id="sth-abt-bg" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#0EA5E9" />
+          <stop offset="100%" stopColor="#4F46E5" />
+        </linearGradient>
+        <linearGradient id="sth-abt-shine" x1="0" y1="0" x2="40" y2="24" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.22" />
+          <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <rect width="40" height="40" rx="8" fill="url(#sth-abt-bg)" />
+      <rect width="40" height="40" rx="8" fill="url(#sth-abt-shine)" />
+
+      <circle cx="20" cy="20" r="11" stroke="#FFFFFF" strokeWidth="2" strokeOpacity="0.92" />
+      <circle cx="20" cy="14" r="1.7" fill="#FFFFFF" />
+      <path d="M20 18.5V26" stroke="#FFFFFF" strokeWidth="2.4" strokeLinecap="round" />
+    </svg>
+  );
+}
