@@ -125,15 +125,21 @@ function PdfThumbnail({ pdfDoc, pageNumber, active, onClick }) {
         const page = await pdfDoc.getPage(pageNumber);
         if (cancelled || !canvasRef.current) return;
 
-        const viewport = page.getViewport({ scale: 0.24 });
+        const baseViewport = page.getViewport({ scale: 1 });
+        const thumbScale = Math.min(112 / baseViewport.width, 148 / baseViewport.height);
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const viewport = page.getViewport({ scale: thumbScale });
+        const renderViewport = page.getViewport({ scale: thumbScale * dpr });
         const canvas = canvasRef.current;
         const context = canvas.getContext('2d');
         if (!context) return;
 
-        canvas.width = Math.floor(viewport.width);
-        canvas.height = Math.floor(viewport.height);
+        canvas.width = Math.floor(renderViewport.width);
+        canvas.height = Math.floor(renderViewport.height);
+        canvas.style.width = `${Math.floor(viewport.width)}px`;
+        canvas.style.height = `${Math.floor(viewport.height)}px`;
 
-        renderTask = page.render({ canvasContext: context, viewport });
+        renderTask = page.render({ canvasContext: context, viewport: renderViewport });
         await renderTask.promise;
       } catch (error) {
         if (error?.name !== 'RenderingCancelledException' && !cancelled) {
@@ -154,12 +160,12 @@ function PdfThumbnail({ pdfDoc, pageNumber, active, onClick }) {
     <button
       type="button"
       onClick={onClick}
-      className={`group flex w-full cursor-pointer flex-col items-center gap-1.5 rounded-md p-2 transition ${
+      className={`group flex w-full cursor-pointer flex-col items-center gap-1.5 overflow-hidden rounded-md p-2 transition ${
         active ? 'bg-indigo-600/25 ring-2 ring-indigo-400' : 'hover:bg-slate-800/80'
       }`}
     >
-      <div className="overflow-hidden rounded-xs bg-white shadow-sm">
-        <canvas ref={canvasRef} className="block" />
+      <div className="flex max-w-full items-center justify-center overflow-hidden rounded-xs bg-white shadow-sm">
+        <canvas ref={canvasRef} className="block h-auto max-w-full" />
       </div>
       <span
         className={`text-[11px] font-semibold ${
@@ -175,7 +181,6 @@ function PdfThumbnail({ pdfDoc, pageNumber, active, onClick }) {
 export default function PdfViewerModal({
   isOpen,
   activeSide,
-  onSwitchSide,
   pdfBytesBySide,
   isGenerating,
   onClose,
@@ -383,32 +388,7 @@ export default function PdfViewerModal({
 
           <div className="flex items-center gap-2">
             <FileText className="h-4 w-4 text-indigo-400" />
-            <span className="text-sm font-bold text-white">In-App PDF Viewer</span>
-          </div>
-
-          <div className="flex rounded-lg bg-slate-800 p-0.5">
-            <button
-              type="button"
-              onClick={() => onSwitchSide('front')}
-              className={`cursor-pointer rounded-md px-3 py-1 text-xs font-semibold transition ${
-                activeSide === 'front'
-                  ? 'bg-indigo-600 text-white shadow-xs'
-                  : 'text-slate-300 hover:text-white'
-              }`}
-            >
-              Front PDF
-            </button>
-            <button
-              type="button"
-              onClick={() => onSwitchSide('back')}
-              className={`cursor-pointer rounded-md px-3 py-1 text-xs font-semibold transition ${
-                activeSide === 'back'
-                  ? 'bg-indigo-600 text-white shadow-xs'
-                  : 'text-slate-300 hover:text-white'
-              }`}
-            >
-              Back PDF
-            </button>
+            <span className="text-sm font-semibold text-white">PDF Preview</span>
           </div>
         </div>
 
@@ -541,7 +521,7 @@ export default function PdfViewerModal({
             <div className="flex h-full flex-col items-center justify-center gap-3 text-slate-300">
               <Loader2 className="h-8 w-8 animate-spin text-indigo-400" />
               <span className="text-sm font-medium">
-                Rendering {activeSide.toUpperCase()} PDF preview...
+                Rendering PDF preview...
               </span>
             </div>
           ) : loadError ? (
