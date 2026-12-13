@@ -321,27 +321,9 @@ export default function DuplexTool() {
     event.dataTransfer.setData('text/plain', itemId);
   };
 
-  const handleThumbMouseEnter = (event, itemId, pageNumber) => {
+  const handleThumbMouseEnter = (itemId, pageNumber) => {
     if (draggedId) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    const previewWidth = 380;
-    const previewHeight = 460;
-    const gap = 12;
-
-    let left = rect.right + gap;
-    if (left + previewWidth > window.innerWidth - 12) {
-      left = rect.left - previewWidth - gap;
-    }
-    if (left < 12) {
-      left = Math.max(12, Math.min(rect.left, window.innerWidth - previewWidth - 12));
-    }
-
-    const top = Math.max(
-      12,
-      Math.min(rect.top - 24, window.innerHeight - previewHeight - 12)
-    );
-
-    setHoverPreview({ itemId, pageNumber, x: left, y: top });
+    setHoverPreview({ itemId, pageNumber });
   };
 
   const handleCardDragOver = (event, targetId) => {
@@ -764,7 +746,8 @@ export default function DuplexTool() {
 
                       {/* Page Thumbnail Paper Frame */}
                       <div
-                        onMouseEnter={(e) => handleThumbMouseEnter(e, item.id, idx + 1)}
+                        onMouseEnter={() => handleThumbMouseEnter(item.id, idx + 1)}
+                        onMouseDown={() => setHoverPreview(null)}
                         onMouseLeave={() =>
                           setHoverPreview((prev) =>
                             prev?.itemId === item.id ? null : prev
@@ -825,38 +808,38 @@ export default function DuplexTool() {
           </div>
         </section>
 
-      {/* Floating Hover Zoom Preview */}
+      {/* Full-Window Hover Zoom Preview */}
       {(() => {
         if (!hoverPreview || draggedId) return null;
         const hoveredItem = items.find((it) => it.id === hoverPreview.itemId);
         if (!hoveredItem) return null;
         return (
-          <div
-            style={{ left: `${hoverPreview.x}px`, top: `${hoverPreview.y}px` }}
-            className="pointer-events-none fixed z-40 hidden w-96 flex-col overflow-hidden rounded-lg border border-slate-300 bg-white p-2 shadow-2xl ring-1 ring-black/5 dark:border-slate-700 dark:bg-slate-900 md:flex"
-          >
-            <div className="mb-1.5 flex items-center justify-between gap-2 px-1">
-              <div className="flex items-center gap-1.5">
-                <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+          <div className="pointer-events-none fixed inset-0 z-50 hidden flex-col bg-slate-950/88 p-3 backdrop-blur-xs md:flex">
+            <div className="mb-2 flex shrink-0 items-center justify-between gap-3 rounded-md border border-slate-800 bg-slate-900/95 px-3 py-1.5 text-slate-100">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="rounded bg-indigo-600 px-2 py-0.5 text-[11px] font-bold text-white">
                   Page {hoverPreview.pageNumber}
                 </span>
                 {Number.isInteger(hoveredItem.detectedPage) && (
-                  <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300">
-                    #{hoveredItem.detectedPage}
+                  <span className="rounded bg-emerald-600/25 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-emerald-300 ring-1 ring-emerald-500/40">
+                    Detected #{hoveredItem.detectedPage}
                   </span>
                 )}
+                <span className="truncate text-xs font-medium text-slate-300">
+                  {hoveredItem.name}
+                </span>
               </div>
-              <span className="max-w-52 truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                {hoveredItem.name}
+              <span className="shrink-0 text-[11px] text-slate-400">
+                Move mouse off thumbnail to close
               </span>
             </div>
 
-            <div className="flex h-96 items-center justify-center overflow-hidden rounded-md border border-slate-100 bg-slate-50 p-2 dark:border-slate-800 dark:bg-slate-950">
+            <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden p-1">
               <img
                 src={hoveredItem.previewUrl}
                 alt={hoveredItem.name}
                 style={{ transform: `rotate(${hoveredItem.rotationDeg}deg)` }}
-                className="max-h-full max-w-full object-contain"
+                className="max-h-full max-w-full rounded-sm bg-white object-contain shadow-2xl"
               />
             </div>
           </div>
