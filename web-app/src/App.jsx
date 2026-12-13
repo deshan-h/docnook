@@ -119,39 +119,39 @@ export default function App() {
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       {/* Slim Full-Width Top Navbar */}
-      <header className="pwa-titlebar z-30 flex h-14 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-3 dark:border-slate-800 dark:bg-slate-900 sm:px-4">
-        <div className="flex items-center gap-2.5">
+      <header className="pwa-titlebar z-30 flex h-12 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-3 dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex items-center gap-2">
           {/* Mobile Drawer Toggle */}
           <button
             type="button"
             onClick={() => setMobileDrawerOpen(true)}
-            className="inline-flex cursor-pointer items-center justify-center rounded-lg p-1.5 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 lg:hidden"
+            className="inline-flex cursor-pointer items-center justify-center rounded-md p-1.5 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 lg:hidden"
             aria-label="Open tools sidebar"
           >
-            <Menu className="h-5 w-5" />
+            <Menu className="h-4 w-4" />
           </button>
 
           {/* Desktop Collapse Toggle */}
           <button
             type="button"
             onClick={() => setSidebarCollapsed((c) => !c)}
-            className="hidden cursor-pointer items-center justify-center rounded-lg p-1.5 text-slate-600 transition hover:bg-slate-100 hover:text-indigo-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-indigo-400 lg:inline-flex"
+            className="hidden cursor-pointer items-center justify-center rounded-md p-1.5 text-slate-600 transition hover:bg-slate-100 hover:text-indigo-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-indigo-400 lg:inline-flex"
             title={sidebarCollapsed ? 'Expand tools sidebar' : 'Collapse tools sidebar'}
             aria-label={sidebarCollapsed ? 'Expand tools sidebar' : 'Collapse tools sidebar'}
           >
             {sidebarCollapsed ? (
-              <PanelLeftOpen className="h-5 w-5" />
+              <PanelLeftOpen className="h-4 w-4" />
             ) : (
-              <PanelLeftClose className="h-5 w-5" />
+              <PanelLeftClose className="h-4 w-4" />
             )}
           </button>
 
           {/* Brand Logo */}
           <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white shadow-xs">
+            <div className="flex h-7 w-7 items-center justify-center rounded-md bg-indigo-600 text-white">
               <Store className="h-4 w-4" />
             </div>
-            <span className="text-base font-extrabold tracking-tight text-slate-900 dark:text-white">
+            <span className="text-sm font-bold tracking-tight text-slate-900 dark:text-white">
               ShopTools<span className="text-indigo-600 dark:text-indigo-400">Hub</span>
             </span>
           </div>
@@ -185,7 +185,7 @@ export default function App() {
         {/* Desktop Collapsible Sidebar */}
         <aside
           className={`hidden shrink-0 flex-col border-r border-slate-200 bg-white transition-all duration-200 dark:border-slate-800 dark:bg-slate-900 lg:flex ${
-            sidebarCollapsed ? 'w-16' : 'w-64'
+            sidebarCollapsed ? 'w-14' : 'w-56'
           }`}
         >
           {!sidebarCollapsed && (
@@ -231,7 +231,7 @@ export default function App() {
                       ? tool.name
                       : `${tool.name} (${tool.badge || 'Coming Soon'})`
                   }
-                  className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-left transition ${
+                  className={`flex w-full items-center gap-3 rounded-md px-2.5 py-2.5 text-left transition ${
                     sidebarCollapsed ? 'justify-center px-0' : ''
                   } ${
                     isActive
@@ -277,7 +277,7 @@ export default function App() {
               type="button"
               onClick={openSettings}
               title="Settings"
-              className={`flex w-full cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2.5 text-left transition ${
+              className={`flex w-full cursor-pointer items-center gap-3 rounded-md px-2.5 py-2.5 text-left transition ${
                 sidebarCollapsed ? 'justify-center px-0' : ''
               } ${
                 activeToolId === 'settings'
@@ -344,7 +344,7 @@ export default function App() {
                       type="button"
                       disabled={!tool.ready}
                       onClick={() => selectTool(tool)}
-                      className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition ${
+                      className={`flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left transition ${
                         isActive
                           ? 'bg-indigo-50 text-indigo-800 ring-1 ring-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-200 dark:ring-indigo-800'
                           : tool.ready
@@ -381,7 +381,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={openSettings}
-                  className={`flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-left transition ${
+                  className={`flex w-full cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 text-left transition ${
                     activeToolId === 'settings'
                       ? 'bg-indigo-50 text-indigo-800 ring-1 ring-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-200 dark:ring-indigo-800'
                       : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
@@ -409,7 +409,7 @@ export default function App() {
         )}
 
         {/* Full-Width Scrollable Main Tool Workspace */}
-        <main className="min-w-0 flex-1 overflow-y-auto p-4 sm:p-6">
+        <main className="min-w-0 flex-1 overflow-y-auto p-2.5 sm:p-3">
           {activeToolId === 'settings' ? (
             <SettingsTool themeMode={themeMode} onChangeTheme={setThemeMode} />
           ) : activeTool?.id === 'print-tracker' ? (

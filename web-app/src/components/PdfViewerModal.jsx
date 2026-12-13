@@ -154,7 +154,7 @@ function PdfThumbnail({ pdfDoc, pageNumber, active, onClick }) {
     <button
       type="button"
       onClick={onClick}
-      className={`group flex w-full cursor-pointer flex-col items-center gap-1.5 rounded-xl p-2 transition ${
+      className={`group flex w-full cursor-pointer flex-col items-center gap-1.5 rounded-md p-2 transition ${
         active ? 'bg-indigo-600/25 ring-2 ring-indigo-400' : 'hover:bg-slate-800/80'
       }`}
     >
@@ -546,7 +546,7 @@ export default function PdfViewerModal({
             </div>
           ) : loadError ? (
             <div className="flex h-full items-center justify-center">
-              <div className="rounded-xl border border-rose-500/40 bg-rose-950/50 px-5 py-4 text-sm text-rose-200">
+              <div className="rounded-md border border-rose-500/40 bg-rose-950/50 px-5 py-4 text-sm text-rose-200">
                 {loadError}
               </div>
             </div>
@@ -591,7 +591,7 @@ export default function PdfViewerModal({
 
             <div className="space-y-3.5 text-xs">
               {/* Printer + Properties */}
-              <div className="rounded-xl border border-slate-800 bg-slate-950/50 p-3">
+              <div className="rounded-md border border-slate-800 bg-slate-950/50 p-3">
                 <div className="mb-1.5 flex items-center justify-between">
                   <label className="font-bold uppercase tracking-wide text-slate-400">
                     Printer
@@ -668,7 +668,7 @@ export default function PdfViewerModal({
               </div>
 
               {/* Pages to Print */}
-              <div className="rounded-xl border border-slate-800 bg-slate-950/50 p-3">
+              <div className="rounded-md border border-slate-800 bg-slate-950/50 p-3">
                 <div className="mb-2 font-bold uppercase tracking-wide text-slate-400">
                   Pages to Print
                 </div>
@@ -725,7 +725,7 @@ export default function PdfViewerModal({
               </div>
 
               {/* Page Sizing & Handling */}
-              <div className="rounded-xl border border-slate-800 bg-slate-950/50 p-3">
+              <div className="rounded-md border border-slate-800 bg-slate-950/50 p-3">
                 <div className="mb-2 font-bold uppercase tracking-wide text-slate-400">
                   Page Sizing &amp; Handling
                 </div>
@@ -937,7 +937,7 @@ export default function PdfViewerModal({
               </div>
 
               {/* Duplex & Orientation */}
-              <div className="rounded-xl border border-slate-800 bg-slate-950/50 p-3">
+              <div className="rounded-md border border-slate-800 bg-slate-950/50 p-3">
                 <label className="flex cursor-pointer items-center gap-2 font-semibold text-white">
                   <input
                     type="checkbox"
@@ -1018,7 +1018,7 @@ export default function PdfViewerModal({
               </div>
 
               {pendingManualDuplex && (
-                <div className="rounded-xl border border-amber-500/40 bg-amber-950/50 p-3 text-amber-200">
+                <div className="rounded-md border border-amber-500/40 bg-amber-950/50 p-3 text-amber-200">
                   <div className="font-bold">Step 1 (Fronts) Printed!</div>
                   <p className="mt-1 text-[11px]">
                     Reload the printed stack without shuffling, then click below to print Back pages.
@@ -1040,7 +1040,7 @@ export default function PdfViewerModal({
                     type="button"
                     disabled={!activeBytes || busyPrint}
                     onClick={handleDirectPrintSubmit}
-                    className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {busyPrint ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -1055,7 +1055,7 @@ export default function PdfViewerModal({
                   type="button"
                   disabled={!activeBytes || busyPrint}
                   onClick={() => onBrowserPrint(activeSide)}
-                  className={`inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                  className={`inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-md px-4 py-2 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
                     bridgeOnline
                       ? 'border border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'
                       : 'bg-indigo-600 text-white hover:bg-indigo-500'

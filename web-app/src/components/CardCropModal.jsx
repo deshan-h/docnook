@@ -183,7 +183,7 @@ export default function CardCropModal({
       aria-modal="true"
       aria-label="Crop and Enhance ID Card"
     >
-      <div className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 text-slate-100 shadow-2xl">
+      <div className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-lg border border-slate-700 bg-slate-900 text-slate-100 shadow-2xl">
         <div className="flex items-center justify-between border-b border-slate-800 px-5 py-3">
           <div className="flex items-center gap-2">
             <Crop className="h-4 w-4 text-indigo-400" />
@@ -337,14 +337,14 @@ export default function CardCropModal({
             <button
               type="button"
               onClick={onClose}
-              className="cursor-pointer rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-700"
+              className="cursor-pointer rounded-md border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-700"
             >
               Cancel
             </button>
             <button
               type="button"
               onClick={handleApplyCrop}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700"
             >
               <Check className="h-4 w-4" />
               Apply Crop

@@ -284,7 +284,7 @@ export default function PdfToImageTool() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <ToolHeader
         icon={FileImage}
         iconClassName="bg-sky-50 text-sky-600 ring-sky-100 dark:bg-sky-950/60 dark:text-sky-400 dark:ring-sky-900"
@@ -306,7 +306,7 @@ export default function PdfToImageTool() {
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-indigo-700"
+              className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-indigo-700"
             >
               <FileUp className="h-4 w-4" />
               {pages.length > 0 ? 'Open Another PDF' : 'Select PDF File'}
@@ -315,7 +315,7 @@ export default function PdfToImageTool() {
               <button
                 type="button"
                 onClick={handleClear}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 Clear
@@ -327,9 +327,9 @@ export default function PdfToImageTool() {
 
       <FeedbackBanner feedback={feedback} />
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
         {/* Left Export Settings */}
-        <aside className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 lg:col-span-4">
+        <aside className="space-y-4 rounded-lg border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 lg:col-span-4">
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
             <SlidersHorizontal className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
             <h2 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
@@ -350,7 +350,7 @@ export default function PdfToImageTool() {
                   key={opt.id}
                   type="button"
                   onClick={() => setFormat(opt.id)}
-                  className={`cursor-pointer rounded-xl border p-2.5 text-left transition ${
+                  className={`cursor-pointer rounded-md border p-2.5 text-left transition ${
                     format === opt.id
                       ? 'border-indigo-600 bg-indigo-50/70 text-indigo-900 ring-1 ring-indigo-600 dark:border-indigo-500 dark:bg-indigo-950/60 dark:text-indigo-100'
                       : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300'
@@ -393,7 +393,7 @@ export default function PdfToImageTool() {
               id="pdf-dpi-select"
               value={dpiId}
               onChange={(e) => setDpiId(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
             >
               {DPI_OPTIONS.map((opt) => (
                 <option key={opt.id} value={opt.id}>
@@ -416,7 +416,7 @@ export default function PdfToImageTool() {
               placeholder="All selected (e.g. 1-3, 5)"
               value={pageRange}
               onChange={(e) => setPageRange(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
             />
           </div>
 
@@ -425,7 +425,7 @@ export default function PdfToImageTool() {
               type="button"
               disabled={pages.length === 0 || exporting}
               onClick={() => handleExportAll(true)}
-              className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {exporting ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -441,7 +441,7 @@ export default function PdfToImageTool() {
               type="button"
               disabled={pages.length === 0 || exporting}
               onClick={() => handleExportAll(false)}
-              className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               <Download className="h-3.5 w-3.5" />
               Download Files Individually
@@ -462,7 +462,7 @@ export default function PdfToImageTool() {
             const file = e.dataTransfer?.files?.[0];
             if (file) loadPdfFile(file);
           }}
-          className={`rounded-2xl border bg-white p-5 shadow-xs transition dark:bg-slate-900 lg:col-span-8 ${
+          className={`rounded-lg border bg-white p-5 shadow-xs transition dark:bg-slate-900 lg:col-span-8 ${
             dragActive
               ? 'border-2 border-dashed border-indigo-500 bg-indigo-50/40 dark:bg-indigo-950/30'
               : 'border-slate-200 dark:border-slate-800'
@@ -474,8 +474,8 @@ export default function PdfToImageTool() {
               <span className="text-xs font-semibold">Rendering PDF pages...</span>
             </div>
           ) : pages.length === 0 ? (
-            <div className="flex min-h-80 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/60 p-8 text-center dark:border-slate-700 dark:bg-slate-950/40">
-              <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-50 text-sky-600 ring-1 ring-sky-100 dark:bg-sky-950/60 dark:text-sky-400 dark:ring-sky-900">
+            <div className="flex min-h-80 flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-slate-50/60 p-8 text-center dark:border-slate-700 dark:bg-slate-950/40">
+              <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-lg bg-sky-50 text-sky-600 ring-1 ring-sky-100 dark:bg-sky-950/60 dark:text-sky-400 dark:ring-sky-900">
                 <FileImage className="h-7 w-7" />
               </div>
               <h3 className="text-base font-bold text-slate-800 dark:text-slate-100">
@@ -487,7 +487,7 @@ export default function PdfToImageTool() {
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700"
+                className="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-md bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700"
               >
                 <FileUp className="h-4 w-4" />
                 Choose PDF
@@ -534,7 +534,7 @@ export default function PdfToImageTool() {
                     <div
                       key={page.pageNumber}
                       onClick={() => togglePageSelection(page.pageNumber)}
-                      className={`group flex cursor-pointer flex-col rounded-xl border p-2.5 transition ${
+                      className={`group flex cursor-pointer flex-col rounded-md border p-2.5 transition ${
                         isChecked
                           ? 'border-indigo-600 bg-indigo-50/40 ring-1 ring-indigo-500 dark:border-indigo-400 dark:bg-indigo-950/30'
                           : 'border-slate-200 bg-slate-50/60 hover:border-slate-300 dark:border-slate-800 dark:bg-slate-950/50'

@@ -234,7 +234,7 @@ export default function BulkCompressorTool() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <ToolHeader
         icon={Minimize2}
         iconClassName="bg-amber-50 text-amber-600 ring-amber-100 dark:bg-amber-950/60 dark:text-amber-400 dark:ring-amber-900"
@@ -256,7 +256,7 @@ export default function BulkCompressorTool() {
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-indigo-700"
+              className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-indigo-700"
             >
               <FileUp className="h-4 w-4" />
               Add PDF / Images
@@ -267,7 +267,7 @@ export default function BulkCompressorTool() {
                 type="button"
                 disabled={compressing}
                 onClick={handleRecompressAll}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${compressing ? 'animate-spin' : ''}`} />
                 Re-Compress All
@@ -279,9 +279,9 @@ export default function BulkCompressorTool() {
 
       <FeedbackBanner feedback={feedback} onDismiss={() => setFeedback(null)} />
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
         {/* Left Settings Sidebar */}
-        <aside className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 lg:col-span-4">
+        <aside className="space-y-4 rounded-lg border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 lg:col-span-4">
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
             <SlidersHorizontal className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
             <h2 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
@@ -295,7 +295,7 @@ export default function BulkCompressorTool() {
                 key={preset.id}
                 type="button"
                 onClick={() => setPresetId(preset.id)}
-                className={`cursor-pointer rounded-xl border px-3 py-2.5 text-left transition ${
+                className={`cursor-pointer rounded-md border px-3 py-2.5 text-left transition ${
                   preset.id === 'custom' ? 'col-span-2' : ''
                 } ${
                   presetId === preset.id
@@ -309,7 +309,7 @@ export default function BulkCompressorTool() {
           </div>
 
           {presetId === 'custom' && (
-            <div className="grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/60">
+            <div className="grid grid-cols-2 gap-2 rounded-md border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/60">
               <div>
                 <label className="mb-1 block text-[11px] font-semibold text-slate-500">
                   Max Size
@@ -346,7 +346,7 @@ export default function BulkCompressorTool() {
             <select
               value={imageFormat}
               onChange={(e) => setImageFormat(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
             >
               <option value="auto">Auto (JPG — Best for Upload Limits)</option>
               <option value="webp">WebP (Smallest File Size)</option>
@@ -354,7 +354,7 @@ export default function BulkCompressorTool() {
             </select>
           </div>
 
-          <label className="flex cursor-pointer items-start gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs dark:border-slate-800 dark:bg-slate-950/60">
+          <label className="flex cursor-pointer items-start gap-2 rounded-md border border-slate-200 bg-slate-50/70 p-3 text-xs dark:border-slate-800 dark:bg-slate-950/60">
             <input
               type="checkbox"
               checked={skipIfUnder}
@@ -373,7 +373,7 @@ export default function BulkCompressorTool() {
 
           {completedItems.length > 0 && (
             <div className="space-y-2 border-t border-slate-100 pt-3 dark:border-slate-800">
-              <div className="rounded-xl bg-emerald-50 p-3 text-xs text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200">
+              <div className="rounded-md bg-emerald-50 p-3 text-xs text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200">
                 <div className="font-bold">
                   Saved {totals.savedPct}% overall
                 </div>
@@ -386,7 +386,7 @@ export default function BulkCompressorTool() {
                 type="button"
                 disabled={compressing}
                 onClick={handleDownloadZip}
-                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-indigo-700 disabled:opacity-50"
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-indigo-700 disabled:opacity-50"
               >
                 <FileArchive className="h-4 w-4" />
                 Download All (ZIP)
@@ -396,7 +396,7 @@ export default function BulkCompressorTool() {
                 type="button"
                 disabled={compressing}
                 onClick={handleDownloadAllIndividually}
-                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
               >
                 <Download className="h-3.5 w-3.5" />
                 Download Individually
@@ -419,15 +419,15 @@ export default function BulkCompressorTool() {
               handleAddFiles(e.dataTransfer.files);
             }
           }}
-          className={`flex flex-col rounded-2xl border bg-white p-5 shadow-xs transition dark:bg-slate-900 lg:col-span-8 ${
+          className={`flex flex-col rounded-lg border bg-white p-5 shadow-xs transition dark:bg-slate-900 lg:col-span-8 ${
             dragActive
               ? 'border-2 border-dashed border-indigo-500 bg-indigo-50/40 dark:bg-indigo-950/30'
               : 'border-slate-200 dark:border-slate-800'
           }`}
         >
           {items.length === 0 ? (
-            <div className="flex min-h-80 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/60 p-8 text-center dark:border-slate-700 dark:bg-slate-950/40">
-              <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-50 text-amber-600 ring-1 ring-amber-100 dark:bg-amber-950/60 dark:text-amber-400 dark:ring-amber-900">
+            <div className="flex min-h-80 flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-slate-50/60 p-8 text-center dark:border-slate-700 dark:bg-slate-950/40">
+              <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-lg bg-amber-50 text-amber-600 ring-1 ring-amber-100 dark:bg-amber-950/60 dark:text-amber-400 dark:ring-amber-900">
                 <Minimize2 className="h-7 w-7" />
               </div>
               <h3 className="text-base font-bold text-slate-800 dark:text-slate-100">
@@ -439,7 +439,7 @@ export default function BulkCompressorTool() {
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700"
+                className="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-md bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700"
               >
                 <FileUp className="h-4 w-4" />
                 Choose Files
@@ -477,7 +477,7 @@ export default function BulkCompressorTool() {
                   return (
                     <div
                       key={item.id}
-                      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-950/60"
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-950/60"
                     >
                       <div className="flex min-w-0 flex-1 items-center gap-3">
                         <div

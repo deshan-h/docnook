@@ -161,7 +161,7 @@ export default function PrintTrackerTool() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       <ToolHeader
         icon={BarChart3}
         iconClassName="bg-emerald-50 text-emerald-600 ring-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-400 dark:ring-emerald-900"
@@ -170,12 +170,12 @@ export default function PrintTrackerTool() {
         badges={
           <>
             {cloudOk ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 ring-1 ring-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:ring-indigo-900">
+              <span className="inline-flex items-center gap-1.5 rounded bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 ring-1 ring-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:ring-indigo-900">
                 <Cloud className="h-3.5 w-3.5" />
                 Supabase Connected
               </span>
             ) : tableMissing ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 ring-1 ring-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-900">
+              <span className="inline-flex items-center gap-1.5 rounded bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 ring-1 ring-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-900">
                 <TriangleAlert className="h-3.5 w-3.5" />
                 Migration Required
               </span>
@@ -187,7 +187,7 @@ export default function PrintTrackerTool() {
             <button
               type="button"
               onClick={loadCloudLogs}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               Refresh
@@ -196,7 +196,7 @@ export default function PrintTrackerTool() {
               type="button"
               disabled={filteredLogs.length === 0}
               onClick={handleExportCsv}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Download className="h-3.5 w-3.5" />
               Export CSV
@@ -206,7 +206,7 @@ export default function PrintTrackerTool() {
               disabled={!cloudOk || logs.length === 0}
               onClick={handleClearLogs}
               onBlur={() => setConfirmClear(false)}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-3.5 py-2 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
                 confirmClear
                   ? 'border-rose-600 bg-rose-600 text-white hover:bg-rose-700'
                   : 'border-slate-200 bg-white text-slate-600 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-rose-900 dark:hover:bg-rose-950/60 dark:hover:text-rose-300'
@@ -220,7 +220,7 @@ export default function PrintTrackerTool() {
       />
 
       {!loading && tableMissing && (
-        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-900 dark:bg-amber-950/40">
+        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 dark:border-amber-900 dark:bg-amber-950/40">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <div className="text-xs font-bold text-amber-900 dark:text-amber-200">
@@ -285,13 +285,13 @@ export default function PrintTrackerTool() {
 
       {/* Source & Printer Breakdown */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 lg:col-span-4">
+        <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 lg:col-span-4">
           <h2 className="mb-4 text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
             Breakdown by Source &amp; Printer
           </h2>
 
           <div className="mb-5 grid grid-cols-2 gap-3">
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/60">
+            <div className="rounded-md border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/60">
               <div className="text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400">
                 Web App
               </div>
@@ -302,7 +302,7 @@ export default function PrintTrackerTool() {
                 {stats?.webAppJobs ?? 0} jobs
               </div>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/60">
+            <div className="rounded-md border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/60">
               <div className="flex items-center gap-1 text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400">
                 <Laptop className="h-3 w-3" />
                 Desktop App
@@ -326,7 +326,7 @@ export default function PrintTrackerTool() {
               printerBreakdown.map(([printerName, info]) => (
                 <div
                   key={printerName}
-                  className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 text-xs dark:border-slate-800 dark:bg-slate-950/60"
+                  className="flex items-center justify-between rounded-md border border-slate-100 bg-slate-50 px-3 py-2 text-xs dark:border-slate-800 dark:bg-slate-950/60"
                 >
                   <div className="min-w-0 pr-2">
                     <div className="truncate font-semibold text-slate-800 dark:text-slate-200">
@@ -346,7 +346,7 @@ export default function PrintTrackerTool() {
         </div>
 
         {/* History Table */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 lg:col-span-8">
+        <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 lg:col-span-8">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
               Print History ({filteredLogs.length})
@@ -360,14 +360,14 @@ export default function PrintTrackerTool() {
                   placeholder="Search file or printer..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="rounded-xl border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-3 text-xs text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                  className="rounded-md border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-3 text-xs text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                 />
               </div>
 
               <select
                 value={typeFilter}
                 onChange={(e) => setTypeFilter(e.target.value)}
-                className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+                className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
               >
                 <option value="all">All Types</option>
                 <option value="pdf">PDF Only</option>
@@ -377,7 +377,7 @@ export default function PrintTrackerTool() {
               <select
                 value={sourceFilter}
                 onChange={(e) => setSourceFilter(e.target.value)}
-                className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+                className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
               >
                 <option value="all">All Sources</option>
                 <option value="web-app">Web App</option>
@@ -386,7 +386,7 @@ export default function PrintTrackerTool() {
             </div>
           </div>
 
-          <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+          <div className="overflow-x-auto rounded-md border border-slate-200 dark:border-slate-800">
             <table className="w-full border-collapse text-left text-xs">
               <thead className="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500 dark:bg-slate-950 dark:text-slate-400">
                 <tr>
@@ -421,7 +421,7 @@ export default function PrintTrackerTool() {
                       </td>
                       <td className="px-3.5 py-2.5">
                         <span
-                          className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                          className={`inline-flex rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
                             entry.fileType === 'image'
                               ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-900'
                               : 'bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:ring-indigo-900'
@@ -457,12 +457,12 @@ export default function PrintTrackerTool() {
 function KpiCard({ title, value, subtitle, icon, accent }) {
   const IconComponent = icon;
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+    <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
       <div className="flex items-center justify-between">
         <span className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
           {title}
         </span>
-        <div className={`flex h-9 w-9 items-center justify-center rounded-xl ${accent}`}>
+        <div className={`flex h-9 w-9 items-center justify-center rounded-md ${accent}`}>
           <IconComponent className="h-4 w-4" />
         </div>
       </div>

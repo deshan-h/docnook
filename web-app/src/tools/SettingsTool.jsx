@@ -98,7 +98,7 @@ export default function SettingsTool({ themeMode, onChangeTheme }) {
   ];
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="w-full space-y-3">
       <ToolHeader
         icon={Settings}
         title="Settings"
@@ -106,7 +106,7 @@ export default function SettingsTool({ themeMode, onChangeTheme }) {
       />
 
       {/* Appearance Section */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-6">
+      <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-6">
         <div className="mb-4 border-b border-slate-100 pb-3 dark:border-slate-800">
           <h2 className="text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
             Appearance
@@ -125,7 +125,7 @@ export default function SettingsTool({ themeMode, onChangeTheme }) {
                 key={option.id}
                 type="button"
                 onClick={() => onChangeTheme(option.id)}
-                className={`flex cursor-pointer flex-col items-start rounded-2xl border p-4 text-left transition ${
+                className={`flex cursor-pointer flex-col items-start rounded-lg border p-4 text-left transition ${
                   active
                     ? 'border-indigo-600 bg-indigo-50/70 ring-1 ring-indigo-600 dark:border-indigo-500 dark:bg-indigo-950/50 dark:ring-indigo-500'
                     : 'border-slate-200 bg-slate-50/60 hover:border-slate-300 dark:border-slate-800 dark:bg-slate-950/50 dark:hover:border-slate-700'
@@ -133,7 +133,7 @@ export default function SettingsTool({ themeMode, onChangeTheme }) {
               >
                 <div className="mb-3 flex w-full items-center justify-between">
                   <div
-                    className={`flex h-9 w-9 items-center justify-center rounded-xl ${
+                    className={`flex h-9 w-9 items-center justify-center rounded-md ${
                       active
                         ? 'bg-indigo-600 text-white'
                         : 'bg-white text-slate-600 ring-1 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700'
@@ -142,7 +142,7 @@ export default function SettingsTool({ themeMode, onChangeTheme }) {
                     <Icon className="h-4 w-4" />
                   </div>
                   {active && (
-                    <span className="rounded-full bg-indigo-600 px-2 py-0.5 text-[10px] font-bold uppercase text-white">
+                    <span className="rounded bg-indigo-600 px-2 py-0.5 text-[10px] font-bold uppercase text-white">
                       Active
                     </span>
                   )}
@@ -160,7 +160,7 @@ export default function SettingsTool({ themeMode, onChangeTheme }) {
       </section>
 
       {/* Supabase Cloud Sync Section */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-6">
+      <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3 dark:border-slate-800">
           <div className="flex items-center gap-2">
             <Cloud className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
@@ -170,22 +170,22 @@ export default function SettingsTool({ themeMode, onChangeTheme }) {
           </div>
 
           {cloudStatus.checking ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+            <span className="inline-flex items-center gap-1.5 rounded bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
               Checking...
             </span>
           ) : cloudStatus.ok ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-900">
+            <span className="inline-flex items-center gap-1.5 rounded bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-900">
               <CheckCircle2 className="h-3.5 w-3.5" />
               Connected ({cloudStatus.count} synced jobs)
             </span>
           ) : cloudStatus.tableMissing ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 ring-1 ring-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-900">
+            <span className="inline-flex items-center gap-1.5 rounded bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 ring-1 ring-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-900">
               <TriangleAlert className="h-3.5 w-3.5" />
               Migration SQL Required
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 ring-1 ring-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:ring-rose-900">
+            <span className="inline-flex items-center gap-1.5 rounded bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 ring-1 ring-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:ring-rose-900">
               <TriangleAlert className="h-3.5 w-3.5" />
               {isSupabaseConfigured ? 'Connection Issue' : 'Not Configured'}
             </span>
@@ -198,7 +198,7 @@ export default function SettingsTool({ themeMode, onChangeTheme }) {
               <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">
                 Supabase Project URL
               </label>
-              <div className="truncate rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-mono text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300">
+              <div className="truncate rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-mono text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300">
                 {supabaseUrl || 'Not configured'}
               </div>
             </div>
@@ -216,7 +216,7 @@ export default function SettingsTool({ themeMode, onChangeTheme }) {
                 value={deviceLabel}
                 onChange={(e) => handleSaveDeviceName(e.target.value)}
                 placeholder="Main Counter PC"
-                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
               />
             </div>
           </div>
@@ -225,7 +225,7 @@ export default function SettingsTool({ themeMode, onChangeTheme }) {
             <button
               type="button"
               onClick={checkCloud}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               Test Connection
@@ -233,7 +233,7 @@ export default function SettingsTool({ themeMode, onChangeTheme }) {
           </div>
 
           {cloudStatus.tableMissing && (
-            <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-900 dark:bg-amber-950/40">
+            <div className="rounded-md border border-amber-200 bg-amber-50 p-4 dark:border-amber-900 dark:bg-amber-950/40">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-bold text-amber-900 dark:text-amber-200">
                   Run `supabase/migrations/202612110001_create_print_jobs.sql` in Supabase SQL Editor

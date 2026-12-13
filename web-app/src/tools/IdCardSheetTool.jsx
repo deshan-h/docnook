@@ -326,7 +326,7 @@ export default function IdCardSheetTool() {
   }, [cards, repeatCount]);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <ToolHeader
         icon={CreditCard}
         iconClassName="bg-violet-50 text-violet-600 ring-violet-100 dark:bg-violet-950/60 dark:text-violet-400 dark:ring-violet-900"
@@ -348,7 +348,7 @@ export default function IdCardSheetTool() {
             <button
               type="button"
               onClick={() => quickInputRef.current?.click()}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
             >
               <Upload className="h-3.5 w-3.5" />
               Upload Files
@@ -358,7 +358,7 @@ export default function IdCardSheetTool() {
               type="button"
               disabled={!hasAnyImage || busyAction !== null}
               onClick={handlePreviewModal}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
             >
               <Eye className="h-3.5 w-3.5" />
               Preview
@@ -368,7 +368,7 @@ export default function IdCardSheetTool() {
               type="button"
               disabled={!hasAnyImage || busyAction !== null}
               onClick={handleQuickBrowserPrint}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
             >
               <Printer className="h-3.5 w-3.5" />
               Print
@@ -378,7 +378,7 @@ export default function IdCardSheetTool() {
               type="button"
               disabled={!hasAnyImage || busyAction !== null}
               onClick={handleSavePdf}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-indigo-700 disabled:opacity-50"
+              className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-indigo-700 disabled:opacity-50"
             >
               {busyAction === 'download' ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -392,7 +392,7 @@ export default function IdCardSheetTool() {
       />
 
       {/* Quick Auto-Crop & Step Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-200 bg-indigo-50/70 px-4 py-3 text-xs shadow-xs dark:border-indigo-900 dark:bg-indigo-950/35">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-indigo-200 bg-indigo-50/70 px-4 py-3 text-xs shadow-xs dark:border-indigo-900 dark:bg-indigo-950/35">
         <div className="font-semibold text-indigo-950 dark:text-indigo-200">
           {wizardStep === 1
             ? 'Step 1: Upload Front image of ID / NIC card'
@@ -415,10 +415,10 @@ export default function IdCardSheetTool() {
 
       <FeedbackBanner feedback={feedback} onDismiss={() => setFeedback(null)} />
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
         {/* Left Settings + Live Mini A4 Preview */}
         <aside className="space-y-4 lg:col-span-4">
-          <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+          <div className="space-y-4 rounded-lg border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
             <div className="flex items-center gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
               <SlidersHorizontal className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
               <h2 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
@@ -434,7 +434,7 @@ export default function IdCardSheetTool() {
                 <button
                   type="button"
                   onClick={() => setSheetMode('vertical-side-by-side')}
-                  className={`cursor-pointer rounded-xl border p-2.5 text-left transition ${
+                  className={`cursor-pointer rounded-md border p-2.5 text-left transition ${
                     sheetMode === 'vertical-side-by-side'
                       ? 'border-indigo-600 bg-indigo-50/70 text-indigo-950 ring-1 ring-indigo-600 dark:border-indigo-500 dark:bg-indigo-950/60 dark:text-indigo-100'
                       : 'border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300'
@@ -451,7 +451,7 @@ export default function IdCardSheetTool() {
                 <button
                   type="button"
                   onClick={() => setSheetMode('side-by-side')}
-                  className={`cursor-pointer rounded-xl border p-2.5 text-left transition ${
+                  className={`cursor-pointer rounded-md border p-2.5 text-left transition ${
                     sheetMode === 'side-by-side'
                       ? 'border-indigo-600 bg-indigo-50/70 text-indigo-950 ring-1 ring-indigo-600 dark:border-indigo-500 dark:bg-indigo-950/60 dark:text-indigo-100'
                       : 'border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300'
@@ -468,7 +468,7 @@ export default function IdCardSheetTool() {
                 <button
                   type="button"
                   onClick={() => setSheetMode('duplex-sheet')}
-                  className={`cursor-pointer rounded-xl border p-2.5 text-left transition ${
+                  className={`cursor-pointer rounded-md border p-2.5 text-left transition ${
                     sheetMode === 'duplex-sheet'
                       ? 'border-indigo-600 bg-indigo-50/70 text-indigo-950 ring-1 ring-indigo-600 dark:border-indigo-500 dark:bg-indigo-950/60 dark:text-indigo-100'
                       : 'border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300'
@@ -492,7 +492,7 @@ export default function IdCardSheetTool() {
                 <button
                   type="button"
                   onClick={() => setA4Orientation('portrait')}
-                  className={`cursor-pointer rounded-xl border py-2 text-xs font-bold ${
+                  className={`cursor-pointer rounded-md border py-2 text-xs font-bold ${
                     a4Orientation === 'portrait'
                       ? 'border-indigo-600 bg-indigo-50 text-indigo-900 dark:bg-indigo-950/60 dark:text-indigo-100'
                       : 'border-slate-200 dark:border-slate-700'
@@ -503,7 +503,7 @@ export default function IdCardSheetTool() {
                 <button
                   type="button"
                   onClick={() => setA4Orientation('landscape')}
-                  className={`cursor-pointer rounded-xl border py-2 text-xs font-bold ${
+                  className={`cursor-pointer rounded-md border py-2 text-xs font-bold ${
                     a4Orientation === 'landscape'
                       ? 'border-indigo-600 bg-indigo-50 text-indigo-900 dark:bg-indigo-950/60 dark:text-indigo-100'
                       : 'border-slate-200 dark:border-slate-700'
@@ -521,7 +521,7 @@ export default function IdCardSheetTool() {
               <select
                 value={presetKey}
                 onChange={(e) => setPresetKey(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
               >
                 {Object.entries(CARD_PRESETS).map(([key, info]) => (
                   <option key={key} value={key}>
@@ -689,7 +689,7 @@ export default function IdCardSheetTool() {
           </div>
 
           {/* Live Proportional A4 Sheet Preview */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+          <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
             <div className="mb-2.5 flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
               <span>Live A4 Sheet Preview</span>
               <span>
@@ -757,7 +757,7 @@ export default function IdCardSheetTool() {
 
         {/* Right Card Pair Editor */}
         <section className="space-y-4 lg:col-span-8">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-5 py-3.5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-5 py-3.5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
             <div>
               <h2 className="text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
                 ID / NIC Cards ({cards.length})
@@ -769,7 +769,7 @@ export default function IdCardSheetTool() {
             <button
               type="button"
               onClick={() => setCards((prev) => [...prev, createCardPair()])}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-900 dark:bg-indigo-950/60 dark:text-indigo-300"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-900 dark:bg-indigo-950/60 dark:text-indigo-300"
             >
               <FilePlus2 className="h-3.5 w-3.5" />
               Add Another Card
@@ -780,7 +780,7 @@ export default function IdCardSheetTool() {
             {cards.map((card, index) => (
               <div
                 key={card.id}
-                className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-5"
+                className="rounded-lg border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-5"
               >
                 <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
                   <span className="rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-bold text-white dark:bg-indigo-600">
@@ -915,7 +915,7 @@ function CardSlotEditor({
   const inputRef = useRef(null);
 
   return (
-    <div className="flex flex-col rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-950/60">
+    <div className="flex flex-col rounded-md border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-950/60">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-1.5">
         <span className="text-xs font-bold uppercase tracking-wide text-slate-700 dark:text-slate-200">
           {label}
