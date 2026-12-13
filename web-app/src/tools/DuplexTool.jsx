@@ -11,6 +11,7 @@ import {
   Loader2,
   RotateCw,
   Trash2,
+  Wand2,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
@@ -21,6 +22,7 @@ import {
   downloadPdfBytes,
   printPdfBytesInBrowser,
 } from '../utils/browserFileActions';
+import { detectPageNumbersForItems } from '../utils/pageNumberDetector';
 import { generateOrderedPdf } from '../utils/pdfBuilder';
 
 let nextItemId = 1;
@@ -31,6 +33,7 @@ function createImageCard(file) {
     name: file.name,
     previewUrl: URL.createObjectURL(file),
     rotationDeg: 0,
+    detectedPage: null,
   };
 }
 
@@ -46,6 +49,7 @@ export default function DuplexTool() {
 
   // UI & Viewer state
   const [reorderMenuOpen, setReorderMenuOpen] = useState(false);
+  const [ocrProgress, setOcrProgress] = useState(null);
   const [busyAction, setBusyAction] = useState(null);
   const [feedback, setFeedback] = useState(null);
   const [viewerOpen, setViewerOpen] = useState(false);
@@ -55,6 +59,7 @@ export default function DuplexTool() {
 
   const fileInputRef = useRef(null);
   const objectUrlsRef = useRef(new Set());
+  const ocrAbortRef = useRef(null);
 
   const registerUrl = useCallback((url) => {
     if (url) objectUrlsRef.current.add(url);
@@ -200,6 +205,11 @@ export default function DuplexTool() {
           a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' })
         );
       }
+      if (mode === 'sort-date') {
+        return [...prev].sort(
+          (a, b) => (a.file?.lastModified || 0) - (b.file?.lastModified || 0)
+        );
+      }
       if (mode === 'interleave') {
         // Takes first half as fronts, second half as backs and interleaves [F1, B1, F2, B2...]
         const mid = Math.ceil(prev.length / 2);
@@ -214,6 +224,92 @@ export default function DuplexTool() {
       }
       return prev;
     });
+  };
+
+  const handleAutoArrangeByPageNumber = async () => {
+    setReorderMenuOpen(false);
+    if (items.length < 2) return;
+
+    const controller = new AbortController();
+    ocrAbortRef.current = controller;
+    setBusyAction('ocr-sort');
+    setFeedback(null);
+    setOcrProgress({ current: 0, total: items.length, name: '' });
+
+    try {
+      const detectedMap = await detectPageNumbersForItems(items, {
+        signal: controller.signal,
+        onProgress: (info) => setOcrProgress(info),
+      });
+
+      if (controller.signal.aborted) {
+        setFeedback({ type: 'error', message: 'Page number auto-arrange cancelled.' });
+        return;
+      }
+
+      let matchedCount = 0;
+      for (const value of detectedMap.values()) {
+        if (Number.isInteger(value)) matchedCount += 1;
+      }
+
+      setItems((prev) => {
+        const enriched = prev.map((it, originalIndex) => ({
+          ...it,
+          detectedPage: detectedMap.has(it.id)
+            ? detectedMap.get(it.id)
+            : it.detectedPage,
+          _idx: originalIndex,
+        }));
+
+        enriched.sort((a, b) => {
+          const hasA = Number.isInteger(a.detectedPage);
+          const hasB = Number.isInteger(b.detectedPage);
+          if (hasA && hasB) {
+            if (a.detectedPage !== b.detectedPage) {
+              return a.detectedPage - b.detectedPage;
+            }
+            return a._idx - b._idx;
+          }
+          if (hasA) return -1;
+          if (hasB) return 1;
+          return a._idx - b._idx;
+        });
+
+        return enriched.map((entry) => {
+          const copy = { ...entry };
+          delete copy._idx;
+          return copy;
+        });
+      });
+
+      if (matchedCount === 0) {
+        setFeedback({
+          type: 'error',
+          message:
+            'No printed page numbers detected in headers/footers. Try rotating upside-down pages first or sort by filename.',
+        });
+      } else {
+        const unmatched = items.length - matchedCount;
+        setFeedback({
+          type: 'success',
+          message: `Auto-arranged ${matchedCount} of ${items.length} images by detected page numbers${
+            unmatched > 0 ? ` (${unmatched} without page numbers kept at end)` : ''
+          }.`,
+        });
+      }
+    } catch (error) {
+      setFeedback({
+        type: 'error',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Unable to read page numbers from images.',
+      });
+    } finally {
+      ocrAbortRef.current = null;
+      setOcrProgress(null);
+      setBusyAction(null);
+    }
   };
 
   // Drag & Drop reordering inside grid
@@ -397,36 +493,61 @@ export default function DuplexTool() {
             accent="text-sky-600 dark:text-sky-400"
           />
 
+          <RibbonButton
+            icon={busyAction === 'ocr-sort' ? Loader2 : Wand2}
+            label="Auto-Sort #"
+            disabled={items.length < 2 || busyAction !== null}
+            onClick={handleAutoArrangeByPageNumber}
+            accent="text-indigo-600 dark:text-indigo-400"
+            spinning={busyAction === 'ocr-sort'}
+          />
+
           <div className="relative">
             <RibbonButton
               icon={ArrowUpDown}
               label="Reorder"
-              disabled={items.length < 2}
+              disabled={items.length < 2 || busyAction !== null}
               onClick={() => setReorderMenuOpen((v) => !v)}
               accent="text-emerald-600 dark:text-emerald-400"
             />
             {reorderMenuOpen && (
-              <div className="absolute left-0 top-full z-30 mt-1 w-48 rounded-md border border-slate-200 bg-white p-1.5 shadow-lg dark:border-slate-700 dark:bg-slate-800">
+              <div className="absolute left-0 top-full z-30 mt-1 w-56 rounded-md border border-slate-200 bg-white p-1.5 shadow-lg dark:border-slate-700 dark:bg-slate-800">
+                <button
+                  type="button"
+                  onClick={handleAutoArrangeByPageNumber}
+                  className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-xs font-semibold text-indigo-700 hover:bg-indigo-50 dark:text-indigo-300 dark:hover:bg-indigo-950/60"
+                >
+                  <Wand2 className="h-3.5 w-3.5 shrink-0" />
+                  Auto-Arrange by Page # (OCR)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleReorderPreset('sort-name')}
+                  className="w-full cursor-pointer rounded-md px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700"
+                >
+                  Sort by File Name (Natural)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleReorderPreset('sort-date')}
+                  className="w-full cursor-pointer rounded-md px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700"
+                >
+                  Sort by File Date (Oldest First)
+                </button>
+                <div className="my-1 border-t border-slate-100 dark:border-slate-700" />
                 <button
                   type="button"
                   onClick={() => handleReorderPreset('reverse')}
-                  className="w-full cursor-pointer rounded-lg px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700"
+                  className="w-full cursor-pointer rounded-md px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700"
                 >
                   Reverse Order
                 </button>
                 <button
                   type="button"
                   onClick={() => handleReorderPreset('interleave')}
-                  className="w-full cursor-pointer rounded-lg px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700"
+                  className="w-full cursor-pointer rounded-md px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700"
                 >
                   Interleave Halves (1,4,2,5…)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleReorderPreset('sort-name')}
-                  className="w-full cursor-pointer rounded-lg px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700"
-                >
-                  Sort by File Name
                 </button>
               </div>
             )}
@@ -483,6 +604,29 @@ export default function DuplexTool() {
       </div>
 
       <FeedbackBanner feedback={feedback} onDismiss={() => setFeedback(null)} />
+
+      {ocrProgress && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-xs text-indigo-900 dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-200">
+          <div className="flex items-center gap-2">
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-indigo-600 dark:text-indigo-400" />
+            <span className="font-semibold tabular-nums">
+              Reading page numbers ({ocrProgress.current}/{ocrProgress.total})
+            </span>
+            {ocrProgress.name && (
+              <span className="max-w-52 truncate text-[11px] opacity-75">
+                {ocrProgress.name}
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => ocrAbortRef.current?.abort()}
+            className="cursor-pointer rounded border border-indigo-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-50 dark:border-indigo-700 dark:bg-slate-900 dark:text-indigo-200"
+          >
+            Cancel
+          </button>
+        </div>
+      )}
 
       {/* Full-Width Drag-and-Drop Image Organizer */}
       <section
@@ -550,9 +694,19 @@ export default function DuplexTool() {
                     >
                       {/* Top badge & hover actions */}
                       <div className="mb-1.5 flex items-center justify-between gap-1">
-                        <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
-                          {duplexRole}
-                        </span>
+                        <div className="flex items-center gap-1">
+                          <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+                            {duplexRole}
+                          </span>
+                          {Number.isInteger(item.detectedPage) && (
+                            <span
+                              className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300"
+                              title={`Detected printed page number: ${item.detectedPage}`}
+                            >
+                              #{item.detectedPage}
+                            </span>
+                          )}
+                        </div>
 
                         <div className="flex items-center gap-0.5 opacity-0 transition group-hover:opacity-100">
                           <button
