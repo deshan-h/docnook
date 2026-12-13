@@ -1,18 +1,24 @@
 import {
   Check,
+  CheckSquare,
   Download,
+  Eraser,
+  Eye,
   FileArchive,
   FileImage,
   FileUp,
+  Image as ImageIcon,
+  Layers,
+  ListFilter,
   Loader2,
   SlidersHorizontal,
-  Trash2,
+  Square,
 } from 'lucide-react';
 import { GlobalWorkerOptions, getDocument } from 'pdfjs-dist';
 import pdfjsWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import FeedbackBanner from '../components/FeedbackBanner';
-import ToolHeader from '../components/ToolHeader';
+import RibbonButton from '../components/RibbonButton';
 import { downloadBlob } from '../utils/browserFileActions';
 import { buildZipBlob } from '../utils/zipBuilder';
 
@@ -65,6 +71,7 @@ export default function PdfToImageTool() {
   const [exporting, setExporting] = useState(false);
   const [exportProgress, setExportProgress] = useState({ current: 0, total: 0 });
   const [dragActive, setDragActive] = useState(false);
+  const [hoverPageNum, setHoverPageNum] = useState(null);
   const [feedback, setFeedback] = useState(null);
 
   const fileInputRef = useRef(null);
@@ -88,7 +95,6 @@ export default function PdfToImageTool() {
     setLoadingPdf(true);
     setFeedback(null);
     setPages([]);
-    setSelectedPages([]);
 
     try {
       if (pdfDocRef.current) {
@@ -105,7 +111,7 @@ export default function PdfToImageTool() {
       for (let pageNum = 1; pageNum <= doc.numPages; pageNum += 1) {
         const page = await doc.getPage(pageNum);
         const baseViewport = page.getViewport({ scale: 1 });
-        const thumbViewport = page.getViewport({ scale: 0.45 });
+        const thumbViewport = page.getViewport({ scale: 0.7 });
 
         const canvas = document.createElement('canvas');
         canvas.width = Math.floor(thumbViewport.width);
@@ -115,7 +121,7 @@ export default function PdfToImageTool() {
 
         renderedThumbs.push({
           pageNumber: pageNum,
-          thumbUrl: canvas.toDataURL('image/jpeg', 0.82),
+          thumbUrl: canvas.toDataURL('image/jpeg', 0.86),
           widthPt: Math.round(baseViewport.width),
           heightPt: Math.round(baseViewport.height),
         });
@@ -149,7 +155,7 @@ export default function PdfToImageTool() {
     }
     return selectedPages.length > 0
       ? [...selectedPages].sort((a, b) => a - b)
-      : pages.map((p) => p.pageNumber);
+      : [];
   }, [pages, pageRange, selectedPages]);
 
   const togglePageSelection = (pageNumber) => {
@@ -159,6 +165,20 @@ export default function PdfToImageTool() {
         ? prev.filter((p) => p !== pageNumber)
         : [...prev, pageNumber]
     );
+  };
+
+  const handleQuickSelect = (mode) => {
+    if (pages.length === 0) return;
+    setPageRange('');
+    if (mode === 'all') {
+      setSelectedPages(pages.map((p) => p.pageNumber));
+    } else if (mode === 'none') {
+      setSelectedPages([]);
+    } else if (mode === 'odd') {
+      setSelectedPages(pages.filter((p) => p.pageNumber % 2 === 1).map((p) => p.pageNumber));
+    } else if (mode === 'even') {
+      setSelectedPages(pages.filter((p) => p.pageNumber % 2 === 0).map((p) => p.pageNumber));
+    }
   };
 
   const renderPageToBlob = async (pageNumber) => {
@@ -177,7 +197,6 @@ export default function PdfToImageTool() {
     const ctx = canvas.getContext('2d');
 
     if (format === 'jpeg') {
-      // Fill white background for JPG so transparent PDFs don't turn black
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
@@ -280,96 +299,170 @@ export default function PdfToImageTool() {
     setPages([]);
     setSelectedPages([]);
     setPageRange('');
+    setHoverPageNum(null);
     setFeedback(null);
   };
 
+  const hoveredPage = hoverPageNum
+    ? pages.find((p) => p.pageNumber === hoverPageNum) || null
+    : null;
+
   return (
-    <div className="space-y-3">
-      <ToolHeader
-        icon={FileImage}
-        iconClassName="bg-sky-50 text-sky-600 ring-sky-100 dark:bg-sky-950/60 dark:text-sky-400 dark:ring-sky-900"
-        title="PDF to JPG / PNG"
-        description="Convert PDF pages into crisp high-DPI JPG or PNG images locally in your browser."
-        actions={
-          <>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="application/pdf,.pdf"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                e.target.value = '';
-                if (file) loadPdfFile(file);
-              }}
-            />
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-indigo-700"
-            >
-              <FileUp className="h-4 w-4" />
-              {pages.length > 0 ? 'Open Another PDF' : 'Select PDF File'}
-            </button>
-            {pages.length > 0 && (
-              <button
-                type="button"
-                onClick={handleClear}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                Clear
-              </button>
+    <div className="flex h-full flex-col gap-3">
+      {/* Top Action Ribbon Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-wrap items-center gap-1">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="application/pdf,.pdf"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = '';
+              if (file) loadPdfFile(file);
+            }}
+          />
+
+          <RibbonButton
+            icon={FileUp}
+            label={pages.length > 0 ? 'Open PDF' : 'Import PDF'}
+            onClick={() => fileInputRef.current?.click()}
+            accent="text-amber-600 dark:text-amber-400"
+          />
+
+          <div className="mx-0.5 h-8 w-px bg-slate-200 dark:bg-slate-700" />
+
+          <RibbonButton
+            icon={ImageIcon}
+            label="JPG"
+            active={format === 'jpeg'}
+            onClick={() => setFormat('jpeg')}
+            accent="text-sky-600 dark:text-sky-400"
+            title="Export as JPG (smaller size)"
+          />
+
+          <RibbonButton
+            icon={Layers}
+            label="PNG"
+            active={format === 'png'}
+            onClick={() => setFormat('png')}
+            accent="text-violet-600 dark:text-violet-400"
+            title="Export as lossless PNG"
+          />
+
+          <RibbonButton
+            icon={SlidersHorizontal}
+            label="150 DPI"
+            active={dpiId === '150'}
+            onClick={() => setDpiId('150')}
+            accent="text-slate-600 dark:text-slate-300"
+          />
+
+          <RibbonButton
+            icon={SlidersHorizontal}
+            label="300 DPI"
+            active={dpiId === '300'}
+            onClick={() => setDpiId('300')}
+            accent="text-emerald-600 dark:text-emerald-400"
+          />
+
+          <div className="mx-0.5 h-8 w-px bg-slate-200 dark:bg-slate-700" />
+
+          <RibbonButton
+            icon={CheckSquare}
+            label="Select All"
+            disabled={pages.length === 0}
+            onClick={() => handleQuickSelect('all')}
+            accent="text-indigo-600 dark:text-indigo-400"
+          />
+
+          <RibbonButton
+            icon={ListFilter}
+            label="Odd Pgs"
+            disabled={pages.length === 0}
+            onClick={() => handleQuickSelect('odd')}
+            accent="text-sky-600 dark:text-sky-400"
+          />
+
+          <RibbonButton
+            icon={ListFilter}
+            label="Even Pgs"
+            disabled={pages.length === 0}
+            onClick={() => handleQuickSelect('even')}
+            accent="text-sky-600 dark:text-sky-400"
+          />
+
+          <RibbonButton
+            icon={Square}
+            label="None"
+            disabled={pages.length === 0}
+            onClick={() => handleQuickSelect('none')}
+            accent="text-slate-500 dark:text-slate-400"
+          />
+
+          <RibbonButton
+            icon={Eraser}
+            label="Clear"
+            disabled={pages.length === 0}
+            onClick={handleClear}
+            accent="text-amber-600 dark:text-amber-400"
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center rounded bg-slate-100 px-2 py-1 text-[11px] font-semibold tabular-nums text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+            {pages.length > 0
+              ? `${effectiveTargetPages.length}/${pages.length} Selected`
+              : '0 Pages'}
+          </span>
+
+          <button
+            type="button"
+            disabled={effectiveTargetPages.length === 0 || exporting}
+            onClick={() => handleExportAll(false)}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+          >
+            <Download className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
+            Save Files
+          </button>
+
+          <button
+            type="button"
+            disabled={effectiveTargetPages.length === 0 || exporting}
+            onClick={() => handleExportAll(true)}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            {exporting ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <FileArchive className="h-3.5 w-3.5" />
             )}
-          </>
-        }
-      />
+            {exporting
+              ? `Exporting ${exportProgress.current}/${exportProgress.total}`
+              : `Download ZIP (${format.toUpperCase()})`}
+          </button>
+        </div>
+      </div>
 
-      <FeedbackBanner feedback={feedback} />
+      <FeedbackBanner feedback={feedback} onDismiss={() => setFeedback(null)} />
 
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
-        {/* Left Export Settings */}
-        <aside className="space-y-4 rounded-lg border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 lg:col-span-4">
-          <div className="flex items-center gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
+      {/* Main Split Workspace */}
+      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-12">
+        {/* Compact Export Options */}
+        <aside className="space-y-4 overflow-y-auto rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 lg:col-span-3">
+          <div className="flex items-center gap-2 border-b border-slate-100 pb-2.5 dark:border-slate-800">
             <SlidersHorizontal className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
             <h2 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
-              Conversion Settings
+              Export Settings
             </h2>
-          </div>
-
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">
-              Output Format
-            </label>
-            <div className="grid grid-cols-2 gap-2">
-              {[
-                { id: 'jpeg', label: 'JPG', desc: 'Smaller file size' },
-                { id: 'png', label: 'PNG', desc: 'Lossless sharp text' },
-              ].map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => setFormat(opt.id)}
-                  className={`cursor-pointer rounded-md border p-2.5 text-left transition ${
-                    format === opt.id
-                      ? 'border-indigo-600 bg-indigo-50/70 text-indigo-900 ring-1 ring-indigo-600 dark:border-indigo-500 dark:bg-indigo-950/60 dark:text-indigo-100'
-                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300'
-                  }`}
-                >
-                  <div className="text-xs font-bold">{opt.label}</div>
-                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                    {opt.desc}
-                  </div>
-                </button>
-              ))}
-            </div>
           </div>
 
           {format === 'jpeg' && (
             <div>
               <div className="mb-1 flex items-center justify-between text-xs font-semibold text-slate-600 dark:text-slate-400">
                 <span>JPG Quality</span>
-                <span>{jpgQuality}%</span>
+                <span className="font-mono tabular-nums">{jpgQuality}%</span>
               </div>
               <input
                 type="range"
@@ -385,7 +478,7 @@ export default function PdfToImageTool() {
           <div>
             <label
               htmlFor="pdf-dpi-select"
-              className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400"
+              className="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400"
             >
               Resolution (DPI)
             </label>
@@ -393,7 +486,7 @@ export default function PdfToImageTool() {
               id="pdf-dpi-select"
               value={dpiId}
               onChange={(e) => setDpiId(e.target.value)}
-              className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-slate-800 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
             >
               {DPI_OPTIONS.map((opt) => (
                 <option key={opt.id} value={opt.id}>
@@ -406,50 +499,33 @@ export default function PdfToImageTool() {
           <div>
             <label
               htmlFor="pdf-page-range"
-              className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400"
+              className="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400"
             >
               Page Range (Optional)
             </label>
             <input
               id="pdf-page-range"
               type="text"
-              placeholder="All selected (e.g. 1-3, 5)"
+              placeholder="e.g. 1-3, 5"
               value={pageRange}
               onChange={(e) => setPageRange(e.target.value)}
-              className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
             />
           </div>
 
-          <div className="space-y-2 border-t border-slate-100 pt-3 dark:border-slate-800">
-            <button
-              type="button"
-              disabled={pages.length === 0 || exporting}
-              onClick={() => handleExportAll(true)}
-              className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {exporting ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <FileArchive className="h-4 w-4" />
-              )}
-              {exporting
-                ? `Exporting ${exportProgress.current}/${exportProgress.total}...`
-                : `Download ZIP (${effectiveTargetPages.length} ${format.toUpperCase()})`}
-            </button>
-
-            <button
-              type="button"
-              disabled={pages.length === 0 || exporting}
-              onClick={() => handleExportAll(false)}
-              className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-            >
-              <Download className="h-3.5 w-3.5" />
-              Download Files Individually
-            </button>
-          </div>
+          {pdfFileName && (
+            <div className="rounded-md border border-slate-200 bg-slate-50 p-3 text-xs dark:border-slate-800 dark:bg-slate-950/60">
+              <div className="truncate font-semibold text-slate-800 dark:text-slate-200">
+                {pdfFileName}.pdf
+              </div>
+              <div className="mt-0.5 text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
+                {pages.length} total pages &middot; {effectiveTargetPages.length} to export
+              </div>
+            </div>
+          )}
         </aside>
 
-        {/* Right Page Preview Grid */}
+        {/* Scrollable PDF Page Preview Grid */}
         <section
           onDragOver={(e) => {
             e.preventDefault();
@@ -462,19 +538,20 @@ export default function PdfToImageTool() {
             const file = e.dataTransfer?.files?.[0];
             if (file) loadPdfFile(file);
           }}
-          className={`rounded-lg border bg-white p-5 shadow-xs transition dark:bg-slate-900 lg:col-span-8 ${
+          onScroll={() => setHoverPageNum(null)}
+          className={`flex min-h-0 flex-1 flex-col overflow-y-auto rounded-lg border bg-white p-4 transition dark:bg-slate-900 lg:col-span-9 ${
             dragActive
               ? 'border-2 border-dashed border-indigo-500 bg-indigo-50/40 dark:bg-indigo-950/30'
               : 'border-slate-200 dark:border-slate-800'
           }`}
         >
           {loadingPdf ? (
-            <div className="flex min-h-80 flex-col items-center justify-center gap-3 text-slate-500">
+            <div className="flex h-full min-h-80 flex-col items-center justify-center gap-3 text-slate-500">
               <Loader2 className="h-8 w-8 animate-spin text-indigo-600" />
               <span className="text-xs font-semibold">Rendering PDF pages...</span>
             </div>
           ) : pages.length === 0 ? (
-            <div className="flex min-h-80 flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-slate-50/60 p-8 text-center dark:border-slate-700 dark:bg-slate-950/40">
+            <div className="flex h-full min-h-80 flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-slate-50/60 p-8 text-center dark:border-slate-700 dark:bg-slate-950/40">
               <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-lg bg-sky-50 text-sky-600 ring-1 ring-sky-100 dark:bg-sky-950/60 dark:text-sky-400 dark:ring-sky-900">
                 <FileImage className="h-7 w-7" />
               </div>
@@ -482,7 +559,7 @@ export default function PdfToImageTool() {
                 Drop a PDF Here to Convert
               </h3>
               <p className="mt-1 max-w-md text-xs text-slate-500 dark:text-slate-400">
-                Select individual pages or export the entire document to JPG or PNG at up to 300 DPI.
+                Pick JPG or PNG in the toolbar above, select pages to keep, and click <strong>Download ZIP</strong>.
               </p>
               <button
                 type="button"
@@ -494,94 +571,103 @@ export default function PdfToImageTool() {
               </button>
             </div>
           ) : (
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                  {pdfFileName}.pdf &middot; {pages.length} Pages ({effectiveTargetPages.length} selected)
-                </span>
-                <div className="flex items-center gap-2 text-xs">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPageRange('');
-                      setSelectedPages(pages.map((p) => p.pageNumber));
-                    }}
-                    className="cursor-pointer font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
-                  >
-                    Select All
-                  </button>
-                  <span className="text-slate-300 dark:text-slate-700">|</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPageRange('');
-                      setSelectedPages([]);
-                    }}
-                    className="cursor-pointer font-semibold text-slate-500 hover:underline dark:text-slate-400"
-                  >
-                    Deselect All
-                  </button>
-                </div>
-              </div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5">
+              {pages.map((page) => {
+                const isChecked = pageRange.trim()
+                  ? effectiveTargetPages.includes(page.pageNumber)
+                  : selectedSet.has(page.pageNumber);
 
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4">
-                {pages.map((page) => {
-                  const isChecked = pageRange.trim()
-                    ? effectiveTargetPages.includes(page.pageNumber)
-                    : selectedSet.has(page.pageNumber);
-
-                  return (
-                    <div
-                      key={page.pageNumber}
-                      onClick={() => togglePageSelection(page.pageNumber)}
-                      className={`group flex cursor-pointer flex-col rounded-md border p-2.5 transition ${
-                        isChecked
-                          ? 'border-indigo-600 bg-indigo-50/40 ring-1 ring-indigo-500 dark:border-indigo-400 dark:bg-indigo-950/30'
-                          : 'border-slate-200 bg-slate-50/60 hover:border-slate-300 dark:border-slate-800 dark:bg-slate-950/50'
-                      }`}
-                    >
-                      <div className="mb-2 flex items-center justify-between">
-                        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-200">
-                          <span
-                            className={`flex h-4 w-4 items-center justify-center rounded border ${
-                              isChecked
-                                ? 'border-indigo-600 bg-indigo-600 text-white'
-                                : 'border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-800'
-                            }`}
-                          >
-                            {isChecked && <Check className="h-3 w-3" />}
-                          </span>
-                          Page {page.pageNumber}
+                return (
+                  <div
+                    key={page.pageNumber}
+                    onClick={() => togglePageSelection(page.pageNumber)}
+                    className={`group flex cursor-pointer flex-col rounded-md border p-2 transition ${
+                      isChecked
+                        ? 'border-indigo-600 bg-indigo-50/40 ring-1 ring-indigo-500 dark:border-indigo-400 dark:bg-indigo-950/30'
+                        : 'border-slate-200 bg-slate-50/60 hover:border-slate-300 dark:border-slate-800 dark:bg-slate-950/50'
+                    }`}
+                  >
+                    <div className="mb-1.5 flex items-center justify-between gap-1">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold tabular-nums text-slate-700 dark:text-slate-200">
+                        <span
+                          className={`flex h-4 w-4 items-center justify-center rounded border ${
+                            isChecked
+                              ? 'border-indigo-600 bg-indigo-600 text-white'
+                              : 'border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-800'
+                          }`}
+                        >
+                          {isChecked && <Check className="h-3 w-3" />}
                         </span>
+                        Page {page.pageNumber}
+                      </span>
 
+                      <div className="flex items-center gap-0.5">
+                        <button
+                          type="button"
+                          onMouseEnter={() => setHoverPageNum(page.pageNumber)}
+                          onMouseLeave={() =>
+                            setHoverPageNum((cur) => (cur === page.pageNumber ? null : cur))
+                          }
+                          onClick={(e) => e.stopPropagation()}
+                          className="cursor-pointer rounded p-1 text-slate-400 transition hover:bg-indigo-50 hover:text-indigo-600 group-hover:text-slate-600 dark:text-slate-500 dark:hover:bg-indigo-950/60 dark:hover:text-indigo-400 dark:group-hover:text-slate-300"
+                          title="Hover to zoom page"
+                        >
+                          <Eye className="h-3.5 w-3.5" />
+                        </button>
                         <button
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
                             handleDownloadSingle(page.pageNumber);
                           }}
-                          className="cursor-pointer rounded-md border border-slate-200 bg-white p-1 text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                          className="cursor-pointer rounded p-1 text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 dark:text-slate-400 dark:hover:bg-slate-800"
                           title={`Download Page ${page.pageNumber} as ${format.toUpperCase()}`}
                         >
                           <Download className="h-3.5 w-3.5" />
                         </button>
                       </div>
-
-                      <div className="flex h-44 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-white p-1.5 dark:border-slate-800">
-                        <img
-                          src={page.thumbUrl}
-                          alt={`Page ${page.pageNumber}`}
-                          className="max-h-full max-w-full object-contain"
-                        />
-                      </div>
                     </div>
-                  );
-                })}
-              </div>
+
+                    <div className="flex h-44 items-center justify-center overflow-hidden rounded border border-slate-200 bg-white p-1.5 dark:border-slate-800">
+                      <img
+                        src={page.thumbUrl}
+                        alt={`Page ${page.pageNumber}`}
+                        className="max-h-full max-w-full object-contain"
+                      />
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
         </section>
       </div>
+
+      {/* Full-Window Hover Zoom Preview on Eye button */}
+      {hoveredPage && (
+        <div className="pointer-events-none fixed inset-0 z-50 hidden flex-col bg-slate-950/88 p-3 backdrop-blur-xs md:flex">
+          <div className="mb-2 flex shrink-0 items-center justify-between gap-3 rounded-md border border-slate-800 bg-slate-900/95 px-3 py-1.5 text-slate-100">
+            <div className="flex items-center gap-2">
+              <span className="rounded bg-indigo-600 px-2 py-0.5 text-[11px] font-bold text-white">
+                Page {hoveredPage.pageNumber}
+              </span>
+              <span className="text-xs font-medium text-slate-300">
+                {pdfFileName}.pdf
+              </span>
+            </div>
+            <span className="text-[11px] text-slate-400">
+              Move mouse off eye button to close
+            </span>
+          </div>
+          <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden p-1">
+            <img
+              src={hoveredPage.thumbUrl}
+              alt={`Page ${hoveredPage.pageNumber}`}
+              className="max-h-full max-w-full rounded-sm bg-white object-contain shadow-2xl"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
