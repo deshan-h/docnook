@@ -14,25 +14,15 @@ import {
   TriangleAlert,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import BridgeStatusBadge from '../components/BridgeStatusBadge';
 import ToolHeader from '../components/ToolHeader';
-import { DESKTOP_INSTALLER_URL } from '../config/appLinks';
 import { isSupabaseConfigured } from '../lib/supabaseClient';
-import {
-  clearBridgePrintLogs,
-  createBridgeLogStream,
-  fetchBridgePrintLogs,
-} from '../utils/bridgeClient';
 import { downloadBlob } from '../utils/browserFileActions';
 import {
   clearCloudPrintLogs,
   computePrintStats,
   fetchCloudPrintLogs,
   PRINT_JOBS_MIGRATION_SQL,
-  syncLogsToSupabase,
 } from '../utils/printSync';
-
-const POLL_INTERVAL_MS = 8000;
 
 function escapeCsvCell(value) {
   const str = String(value ?? '');
@@ -42,21 +32,7 @@ function escapeCsvCell(value) {
   return str;
 }
 
-function mergeLogs(cloudLogs, bridgeLogs) {
-  const byId = new Map();
-  for (const entry of cloudLogs) {
-    if (entry?.id) byId.set(entry.id, entry);
-  }
-  for (const entry of bridgeLogs) {
-    if (entry?.id) byId.set(entry.id, entry);
-  }
-  return Array.from(byId.values()).sort(
-    (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
-  );
-}
-
 export default function PrintTrackerTool() {
-  const [bridgeOnline, setBridgeOnline] = useState(false);
   const [cloudOk, setCloudOk] = useState(false);
   const [tableMissing, setTableMissing] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -68,83 +44,41 @@ export default function PrintTrackerTool() {
   const [confirmClear, setConfirmClear] = useState(false);
   const [copiedSql, setCopiedSql] = useState(false);
 
-  const loadCombinedLogs = useCallback(async () => {
-    const bridgeResult = await fetchBridgePrintLogs(2500);
-    const localLogs = bridgeResult.logs;
-    const isBridgeUp = bridgeResult.online;
-
+  const loadCloudLogs = useCallback(async () => {
     let cloudLogs = [];
     let cloudSuccess = false;
     let missingTable = false;
 
     if (isSupabaseConfigured) {
-      if (isBridgeUp && localLogs.length > 0) {
-        const syncRes = await syncLogsToSupabase(localLogs);
-        if (syncRes.tableMissing) {
-          missingTable = true;
-        }
-      }
       const cloudRes = await fetchCloudPrintLogs(1000);
       cloudSuccess = cloudRes.ok;
-      missingTable = missingTable || Boolean(cloudRes.tableMissing);
+      missingTable = Boolean(cloudRes.tableMissing);
       if (cloudRes.ok) {
         cloudLogs = cloudRes.logs;
       }
     }
 
-    const combined = mergeLogs(cloudLogs, localLogs);
-    setBridgeOnline(isBridgeUp);
+    const sorted = [...cloudLogs].sort(
+      (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+    );
     setCloudOk(cloudSuccess);
     setTableMissing(missingTable);
-    setLogs(combined);
-    setStats(computePrintStats(combined));
+    setLogs(sorted);
+    setStats(computePrintStats(sorted));
     setLoading(false);
   }, []);
 
   useEffect(() => {
     let active = true;
-    let eventSource = null;
-
-    async function syncAndLoad() {
+    async function init() {
       if (!active) return;
-      await loadCombinedLogs();
+      await loadCloudLogs();
     }
-
-    syncAndLoad();
-
-    eventSource = createBridgeLogStream();
-    if (eventSource) {
-      eventSource.addEventListener('print-logs', async (event) => {
-        if (!active) return;
-        try {
-          const data = JSON.parse(event.data);
-          const localLogs = Array.isArray(data?.logs) ? data.logs : [];
-          setBridgeOnline(true);
-          if (isSupabaseConfigured && localLogs.length > 0) {
-            const syncRes = await syncLogsToSupabase(localLogs);
-            if (syncRes.tableMissing) {
-              setTableMissing(true);
-            } else if (syncRes.ok) {
-              setCloudOk(true);
-            }
-          }
-          await loadCombinedLogs();
-        } catch {
-          // ignore malformed event payload
-        }
-      });
-    }
-
-    const timer = setInterval(syncAndLoad, POLL_INTERVAL_MS);
-
+    init();
     return () => {
       active = false;
-      clearInterval(timer);
-      if (eventSource) {
-        eventSource.close();
-      }
     };
-  }, [loadCombinedLogs]);
+  }, [loadCloudLogs]);
 
   const filteredLogs = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -206,14 +140,11 @@ export default function PrintTrackerTool() {
       return;
     }
     try {
-      if (bridgeOnline) {
-        await clearBridgePrintLogs();
-      }
       if (cloudOk) {
         await clearCloudPrintLogs();
       }
       setConfirmClear(false);
-      await loadCombinedLogs();
+      await loadCloudLogs();
     } catch {
       setConfirmClear(false);
     }
@@ -235,18 +166,13 @@ export default function PrintTrackerTool() {
         icon={BarChart3}
         iconClassName="bg-emerald-50 text-emerald-600 ring-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-400 dark:ring-emerald-900"
         title="Print Activity & Counter"
-        description="Live page counts across PDFs and photos, synced automatically to Supabase."
+        description="Cloud print history & page statistics stored in Supabase."
         badges={
           <>
-            <BridgeStatusBadge
-              online={bridgeOnline}
-              onlineLabel="Bridge Connected"
-              offlineLabel="Bridge Offline"
-            />
             {cloudOk ? (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 ring-1 ring-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:ring-indigo-900">
                 <Cloud className="h-3.5 w-3.5" />
-                Supabase Synced
+                Supabase Connected
               </span>
             ) : tableMissing ? (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 ring-1 ring-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-900">
@@ -260,7 +186,7 @@ export default function PrintTrackerTool() {
           <>
             <button
               type="button"
-              onClick={loadCombinedLogs}
+              onClick={loadCloudLogs}
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               <RefreshCw className="h-3.5 w-3.5" />
@@ -277,7 +203,7 @@ export default function PrintTrackerTool() {
             </button>
             <button
               type="button"
-              disabled={(!bridgeOnline && !cloudOk) || logs.length === 0}
+              disabled={!cloudOk || logs.length === 0}
               onClick={handleClearLogs}
               onBlur={() => setConfirmClear(false)}
               className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
@@ -322,28 +248,6 @@ export default function PrintTrackerTool() {
               )}
             </button>
           </div>
-        </div>
-      )}
-
-      {!loading && !bridgeOnline && !cloudOk && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
-          <div>
-            <div className="font-bold text-amber-900 dark:text-amber-200">
-              ShopToolsHub Print Studio Desktop App is not running
-            </div>
-            <p className="mt-1 text-xs leading-relaxed text-amber-800 dark:text-amber-300">
-              Install or launch <strong>ShopToolsHub Print Studio</strong> to track live local prints and sync them to Supabase.
-            </p>
-          </div>
-          <a
-            href={DESKTOP_INSTALLER_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-amber-700"
-          >
-            <Download className="h-3.5 w-3.5" />
-            Download Desktop App (.exe)
-          </a>
         </div>
       )}
 
@@ -498,9 +402,9 @@ export default function PrintTrackerTool() {
                 {filteredLogs.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="px-4 py-10 text-center text-slate-400">
-                      {bridgeOnline || cloudOk
+                      {cloudOk
                         ? 'No matching print jobs recorded yet.'
-                        : 'Connect ShopToolsHub Print Studio or Supabase to view print history.'}
+                        : 'Configure Supabase in Settings to view cloud print history.'}
                     </td>
                   </tr>
                 ) : (

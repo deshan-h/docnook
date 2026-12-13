@@ -19,14 +19,8 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import BridgeStatusBadge from '../components/BridgeStatusBadge';
 import FeedbackBanner from '../components/FeedbackBanner';
 import PdfViewerModal from '../components/PdfViewerModal';
-import { useLocalBridge } from '../hooks/useLocalBridge';
-import {
-  openPdfInDesktopApp,
-  printDirectViaBridge,
-} from '../utils/bridgeClient';
 import {
   downloadPdfBytes,
   printPdfBytesInBrowser,
@@ -34,7 +28,6 @@ import {
 import {
   generateDuplexPdf,
   generateOrderedPdf,
-  uint8ArrayToBase64,
 } from '../utils/pdfBuilder';
 
 let nextItemId = 1;
@@ -64,13 +57,6 @@ export default function DuplexTool() {
   const [items, setItems] = useState([]);
   const [selectedIds, setSelectedIds] = useState([]);
   const [thumbScale, setThumbScale] = useState(2); // 1 = compact, 2 = medium, 3 = large
-  const {
-    bridgeOnline,
-    printers,
-    selectedPrinter,
-    setSelectedPrinter,
-    refreshPrinters,
-  } = useLocalBridge({ includePrinters: true });
 
   // Settings
   const [workflowMode, setWorkflowMode] = useState('ordered'); // 'ordered' | 'duplex-split'
@@ -367,23 +353,18 @@ export default function DuplexTool() {
     setFeedback(null);
 
     try {
-      const pdfBytes = await buildOrderedPdfBytes();
-
-      if (bridgeOnline) {
-        await openPdfInDesktopApp({
-          pdfBytes,
-          fileName: `ShopToolsHub-Ordered-${items.length}pages.pdf`,
-          side: 'ORDERED',
-        });
-        setFeedback({
-          type: 'success',
-          message: `Opened ${items.length} arranged image${items.length === 1 ? '' : 's'} in ShopToolsHub Print Studio in exact order.`,
-        });
+      if (workflowMode === 'duplex-split') {
+        const [fBytes, bBytes] = await Promise.all([
+          buildDuplexSideBytes('front'),
+          buildDuplexSideBytes('back'),
+        ]);
+        setPdfBytesBySide({ front: fBytes, back: bBytes });
       } else {
+        const pdfBytes = await buildOrderedPdfBytes();
         setPdfBytesBySide({ front: pdfBytes, back: pdfBytes });
-        setViewerSide('front');
-        setViewerOpen(true);
       }
+      setViewerSide('front');
+      setViewerOpen(true);
     } catch (error) {
       setFeedback({
         type: 'error',
@@ -404,7 +385,7 @@ export default function DuplexTool() {
       downloadPdfBytes(pdfBytes, 'ShopToolsHub-Document.pdf');
       setFeedback({
         type: 'success',
-        message: `Saved ShopToolsHub-Document.pdf (${items.length} image${items.length === 1 ? '' : 's'}).`,
+        message: `Downloaded ShopToolsHub-Document.pdf (${items.length} image${items.length === 1 ? '' : 's'}).`,
       });
     } catch (error) {
       setFeedback({
@@ -444,65 +425,24 @@ export default function DuplexTool() {
     }
   };
 
-  const handleDuplexSideAction = async (side, action) => {
+  const handleDuplexSideDownload = async (side) => {
     if (items.length === 0) return;
-    setBusyAction(`${action}-${side}`);
+    setBusyAction(`download-${side}`);
     setFeedback(null);
 
     try {
       const bytes = await buildDuplexSideBytes(side);
       const sideLabel = side === 'front' ? 'FRONT' : 'BACK';
-
-      if (action === 'open-in-app') {
-        await openPdfInDesktopApp({
-          pdfBytes: bytes,
-          fileName: `ShopToolsHub-Duplex-${sideLabel}.pdf`,
-          side: sideLabel,
-        });
-        setFeedback({
-          type: 'success',
-          message: `Opened ${sideLabel} PDF in ShopToolsHub Print Studio.`,
-        });
-      } else if (action === 'download') {
-        downloadPdfBytes(bytes, `ShopToolsHub-Duplex-${sideLabel}.pdf`);
-      }
+      downloadPdfBytes(bytes, `ShopToolsHub-Duplex-${sideLabel}.pdf`);
+      setFeedback({
+        type: 'success',
+        message: `Downloaded ShopToolsHub-Duplex-${sideLabel}.pdf.`,
+      });
     } catch (error) {
       setFeedback({
         type: 'error',
         message: error instanceof Error ? error.message : 'Operation failed.',
       });
-    } finally {
-      setBusyAction(null);
-    }
-  };
-
-  const handleViewerDirectPrint = async (side, options) => {
-    const targetPdfBase64 =
-      options?.pdfBase64Override ||
-      (pdfBytesBySide[side] ? uint8ArrayToBase64(pdfBytesBySide[side]) : null);
-
-    if (!targetPdfBase64) return null;
-
-    setBusyAction(`direct-print-${side}`);
-    try {
-      const result = await printDirectViaBridge({
-        ...options,
-        pdfBase64: targetPdfBase64,
-        side: side === 'front' ? 'FRONT' : 'BACK',
-        printer: options.printer ?? (selectedPrinter || undefined),
-        skipTransform: Boolean(options?.pdfBase64Override),
-      });
-      setFeedback({
-        type: 'success',
-        message: `Printed directly to "${result.printer}".`,
-      });
-      return result;
-    } catch (error) {
-      setFeedback({
-        type: 'error',
-        message: error instanceof Error ? error.message : 'Direct print failed.',
-      });
-      return null;
     } finally {
       setBusyAction(null);
     }
@@ -560,19 +500,20 @@ export default function DuplexTool() {
           />
 
           <RibbonButton
-            icon={Download}
-            label="Save PDF"
+            icon={busyAction === 'save-pdf' ? Loader2 : Download}
+            label="Download"
             disabled={items.length === 0 || busyAction !== null}
             onClick={handleSaveOrderedPdf}
-            accent="text-rose-600 dark:text-rose-400"
+            primary
+            spinning={busyAction === 'save-pdf'}
           />
 
           <RibbonButton
             icon={busyAction === 'print-ordered' ? Loader2 : Printer}
-            label={bridgeOnline ? 'Print' : 'Print'}
+            label="Print"
             disabled={items.length === 0 || busyAction !== null}
             onClick={handlePrimaryPrint}
-            primary
+            accent="text-rose-600 dark:text-rose-400"
             spinning={busyAction === 'print-ordered'}
           />
 
@@ -667,7 +608,9 @@ export default function DuplexTool() {
         </div>
 
         <div className="flex items-center gap-2">
-          <BridgeStatusBadge online={bridgeOnline} />
+          <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+            {items.length} {items.length === 1 ? 'Image' : 'Images'}
+          </span>
         </div>
       </div>
 
@@ -701,7 +644,7 @@ export default function DuplexTool() {
               >
                 <div className="text-xs font-bold">Ordered PDF (Default)</div>
                 <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Opens in Desktop App in your exact arranged order.
+                  Exports a single PDF in your exact arranged order.
                 </div>
               </button>
 
@@ -870,47 +813,51 @@ export default function DuplexTool() {
                 <button
                   type="button"
                   disabled={items.length === 0 || busyAction !== null}
-                  onClick={() =>
-                    handleDuplexSideAction(
-                      'front',
-                      bridgeOnline ? 'open-in-app' : 'download'
-                    )
-                  }
+                  onClick={() => handleDuplexSideDownload('front')}
                   className="w-full cursor-pointer rounded-xl bg-indigo-600 py-2 text-xs font-bold text-white hover:bg-indigo-700 disabled:opacity-50"
                 >
-                  {bridgeOnline ? '1. Open Fronts in Desktop' : '1. Download Fronts PDF'}
+                  1. Download Fronts PDF
                 </button>
                 <button
                   type="button"
                   disabled={items.length === 0 || busyAction !== null}
-                  onClick={() =>
-                    handleDuplexSideAction(
-                      'back',
-                      bridgeOnline ? 'open-in-app' : 'download'
-                    )
-                  }
+                  onClick={() => handleDuplexSideDownload('back')}
                   className="w-full cursor-pointer rounded-xl bg-slate-800 py-2 text-xs font-bold text-white hover:bg-slate-700 disabled:opacity-50"
                 >
-                  {bridgeOnline ? '2. Open Backs in Desktop' : '2. Download Backs PDF'}
+                  2. Download Backs PDF
                 </button>
               </div>
             </div>
           )}
 
-          {/* Quick Open / Print Action Card at bottom of sidebar */}
-          <div className="border-t border-slate-100 pt-3 dark:border-slate-800">
+          {/* Quick Download / Preview Action Card at bottom of sidebar */}
+          <div className="space-y-2 border-t border-slate-100 pt-3 dark:border-slate-800">
             <button
               type="button"
               disabled={items.length === 0 || busyAction !== null}
-              onClick={handlePrimaryPrint}
+              onClick={
+                workflowMode === 'duplex-split'
+                  ? () => handleDuplexSideDownload('front')
+                  : handleSaveOrderedPdf
+              }
               className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {busyAction === 'print-ordered' ? (
+              {busyAction === 'save-pdf' ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
-                <Printer className="h-4 w-4" />
+                <Download className="h-4 w-4" />
               )}
-              {bridgeOnline ? 'Open in Desktop & Print' : 'Preview & Print'}
+              {workflowMode === 'duplex-split' ? 'Download Fronts PDF' : 'Download PDF'}
+            </button>
+
+            <button
+              type="button"
+              disabled={items.length === 0 || busyAction !== null}
+              onClick={() => handleOpenPreviewModal('front')}
+              className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            >
+              <Eye className="h-3.5 w-3.5" />
+              Preview &amp; Print
             </button>
           </div>
         </aside>
@@ -940,7 +887,7 @@ export default function DuplexTool() {
                   Drag &amp; Drop Images Here
                 </h3>
                 <p className="mt-1.5 max-w-md text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                  Drop your JPG, PNG, or WebP images directly onto this canvas, drag thumbnails to arrange the exact print order, and click <strong>Print</strong> to open them straight in <strong>ShopToolsHub Print Studio</strong>.
+                  Drop your JPG, PNG, or WebP images directly onto this canvas, drag thumbnails to arrange the exact order, and click <strong>Download PDF</strong> or <strong>Print</strong>.
                 </p>
                 <button
                   type="button"
@@ -1089,14 +1036,14 @@ export default function DuplexTool() {
         isGenerating={viewerGenerating}
         onClose={() => setViewerOpen(false)}
         onDownload={handleViewerDownload}
-        onDirectPrint={handleViewerDirectPrint}
+        onDirectPrint={async () => null}
         onBrowserPrint={handleViewerBrowserPrint}
-        bridgeOnline={bridgeOnline}
-        printers={printers}
-        selectedPrinter={selectedPrinter}
-        onSelectPrinter={setSelectedPrinter}
-        onRefreshPrinters={refreshPrinters}
-        busyPrint={busyAction?.startsWith('direct-print') ?? false}
+        bridgeOnline={false}
+        printers={[]}
+        selectedPrinter=""
+        onSelectPrinter={() => {}}
+        onRefreshPrinters={() => {}}
+        busyPrint={false}
       />
     </div>
   );

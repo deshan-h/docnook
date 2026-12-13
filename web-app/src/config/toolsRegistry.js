@@ -18,7 +18,7 @@ export const TOOLS_REGISTRY = [
     id: 'duplex-studio',
     name: 'Duplex Image Studio',
     description:
-      'Align front and back images onto A4 sheets with N-up layouts, crop marks, reverse stack ordering, in-app PDF viewer, and direct Desktop App printing.',
+      'Arrange images by drag-and-drop onto calibrated A4 sheets with N-up layouts, crop marks, duplex split, and instant PDF download.',
     category: 'print',
     categoryLabel: 'Print & Layout',
     ready: true,
@@ -29,7 +29,7 @@ export const TOOLS_REGISTRY = [
     id: 'print-tracker',
     name: 'Print Activity & Counter',
     description:
-      'Track every PDF and photo printed through the ShopToolsHub Desktop App or Web App — daily page counts, printer usage, and CSV export.',
+      'View cloud print statistics, daily page counts, and export CSV reports from Supabase.',
     category: 'print',
     categoryLabel: 'Print & Layout',
     ready: true,

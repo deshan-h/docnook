@@ -198,7 +198,7 @@ export default function PdfViewerModal({
   const [currentPage, setCurrentPage] = useState(1);
   const [zoom, setZoom] = useState(1);
   const [showThumbnails, setShowThumbnails] = useState(true);
-  const [showPrintPanel, setShowPrintPanel] = useState(true);
+  const [showPrintPanel, setShowPrintPanel] = useState(() => Boolean(bridgeOnline));
 
   // Adobe-Style Print Options State
   const [copies, setCopies] = useState(1);
@@ -473,24 +473,36 @@ export default function PdfViewerModal({
             type="button"
             disabled={!activeBytes}
             onClick={() => onDownload(activeSide)}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Download className="h-3.5 w-3.5" />
-            Download
+            Download PDF
           </button>
 
           <button
             type="button"
-            onClick={() => setShowPrintPanel((v) => !v)}
-            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-              showPrintPanel
-                ? 'bg-indigo-600 text-white hover:bg-indigo-700'
-                : 'border border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'
-            }`}
+            disabled={!activeBytes}
+            onClick={() => onBrowserPrint(activeSide)}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Printer className="h-3.5 w-3.5" />
-            Print Options
+            Print
           </button>
+
+          {bridgeOnline && (
+            <button
+              type="button"
+              onClick={() => setShowPrintPanel((v) => !v)}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                showPrintPanel
+                  ? 'bg-indigo-600 text-white hover:bg-indigo-700'
+                  : 'border border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'
+              }`}
+            >
+              <Printer className="h-3.5 w-3.5" />
+              Print Options
+            </button>
+          )}
 
           <button
             type="button"
@@ -554,8 +566,8 @@ export default function PdfViewerModal({
           ) : null}
         </div>
 
-        {/* Full Adobe-Style Print Options Sidebar */}
-        {showPrintPanel && (
+        {/* Full Adobe-Style Print Options Sidebar (only when Desktop Bridge is connected) */}
+        {bridgeOnline && showPrintPanel && (
           <aside className="w-96 shrink-0 overflow-y-auto border-l border-slate-800 bg-slate-900 p-4">
             <div className="mb-3 flex items-center justify-between border-b border-slate-800 pb-2.5">
               <div className="flex items-center gap-2">

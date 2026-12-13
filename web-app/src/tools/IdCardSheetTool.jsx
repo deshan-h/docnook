@@ -8,30 +8,19 @@ import {
   ImagePlus,
   Loader2,
   Printer,
-  RefreshCw,
   RotateCw,
-  ScanLine,
   SlidersHorizontal,
   Trash2,
   Upload,
   Wand2,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import BridgeStatusBadge from '../components/BridgeStatusBadge';
 import CardCropModal from '../components/CardCropModal';
 import FeedbackBanner from '../components/FeedbackBanner';
 import PdfViewerModal from '../components/PdfViewerModal';
 import ToolHeader from '../components/ToolHeader';
-import { DESKTOP_INSTALLER_URL } from '../config/appLinks';
-import { useLocalBridge } from '../hooks/useLocalBridge';
 import { detectCardCropRect } from '../utils/autoCropCard';
 import {
-  openPdfInDesktopApp,
-  printDirectViaBridge,
-  scanViaBridge,
-} from '../utils/bridgeClient';
-import {
-  base64ToBlob,
   downloadPdfBytes,
   printPdfBytesInBrowser,
 } from '../utils/browserFileActions';
@@ -40,7 +29,6 @@ import {
   CARD_PRESETS,
   cropImageUrlToBlob,
 } from '../utils/idCardPdfBuilder';
-import { uint8ArrayToBase64 } from '../utils/pdfBuilder';
 
 let nextCardId = 1;
 function createCardPair(front = null, back = null) {
@@ -78,20 +66,7 @@ export default function IdCardSheetTool() {
   const [backOffsetXMm, setBackOffsetXMm] = useState(0);
   const [backOffsetYMm, setBackOffsetYMm] = useState(0);
 
-  // Scanner & Bridge state
-  const {
-    bridgeOnline,
-    scanners,
-    selectedScanner,
-    setSelectedScanner,
-    printers,
-    selectedPrinter,
-    setSelectedPrinter,
-    refreshDevices,
-  } = useLocalBridge({ includePrinters: true, includeScanners: true });
-  const [scanDpi, setScanDpi] = useState(200);
   const [instantAutoCrop, setInstantAutoCrop] = useState(false);
-  const [scanningTarget, setScanningTarget] = useState(null); // { cardId, side }
 
   const [busyAction, setBusyAction] = useState(null);
   const [feedback, setFeedback] = useState(null);
@@ -157,67 +132,6 @@ export default function IdCardSheetTool() {
     },
     [registerUrl, revokeUrl]
   );
-
-  const handleScanSide = async (cardId, side, useDialog = false) => {
-    if (!bridgeOnline) {
-      setFeedback({
-        type: 'error',
-        message: 'Start ShopToolsHub Print Studio Desktop App to use your connected scanner.',
-      });
-      return;
-    }
-
-    setScanningTarget({ cardId, side });
-    setFeedback(null);
-
-    try {
-      const data = await scanViaBridge({
-        deviceId: selectedScanner,
-        dpi: scanDpi,
-        colorMode: bwPhotocopy ? 'grayscale' : 'color',
-        useDialog,
-      });
-
-      const rawBlob = base64ToBlob(data.imageBase64, data.mimeType || 'image/png');
-      const rawUrl = URL.createObjectURL(rawBlob);
-
-      if (instantAutoCrop) {
-        try {
-          const rect = await detectCardCropRect(rawUrl);
-          const finalBlob = rect.detected
-            ? await cropImageUrlToBlob(rawUrl, rect)
-            : rawBlob;
-          replaceSlot(cardId, side, finalBlob, `${side}-scanned.png`);
-          setFeedback({
-            type: 'success',
-            message:
-              side === 'front'
-                ? 'Front scanned & auto-cropped onto A4! Now flip your NIC and scan the Back side.'
-                : 'Back scanned & auto-cropped onto A4! Ready to print.',
-          });
-        } finally {
-          URL.revokeObjectURL(rawUrl);
-        }
-      } else {
-        const cardIndex = cards.findIndex((c) => c.id === cardId) + 1;
-        const slotItem = replaceSlot(cardId, side, rawBlob, data.fileName || `${side}.png`);
-        URL.revokeObjectURL(rawUrl);
-        setCropTarget({
-          cardId,
-          side,
-          imageSrc: slotItem.previewUrl,
-          title: `Card #${cardIndex} ${side === 'front' ? 'Front' : 'Back'} Scan`,
-        });
-      }
-    } catch (error) {
-      setFeedback({
-        type: 'error',
-        message: error instanceof Error ? error.message : 'Unable to scan from device.',
-      });
-    } finally {
-      setScanningTarget(null);
-    }
-  };
 
   const handleUploadAndPromptCrop = async (cardId, side, file) => {
     const slotItem = replaceSlot(cardId, side, file);
@@ -345,26 +259,13 @@ export default function IdCardSheetTool() {
     backOffsetYMm,
   ]);
 
-  const handleOpenInDesktop = async () => {
+  const handleQuickBrowserPrint = async () => {
     if (!hasAnyImage) return;
-    setBusyAction('desktop');
+    setBusyAction('print');
     setFeedback(null);
     try {
       const bytes = await buildPdf();
-      if (bridgeOnline) {
-        await openPdfInDesktopApp({
-          pdfBytes: bytes,
-          side: 'NIC-SHEET',
-          fileName: 'ShopToolsHub-NIC-Sheet.pdf',
-        });
-        setFeedback({
-          type: 'success',
-          message: 'Opened A4 ID / NIC sheet inside ShopToolsHub Print Studio.',
-        });
-      } else {
-        setPdfBytes(bytes);
-        setViewerOpen(true);
-      }
+      printPdfBytesInBrowser(bytes);
     } catch (error) {
       setFeedback({
         type: 'error',
@@ -429,15 +330,8 @@ export default function IdCardSheetTool() {
       <ToolHeader
         icon={CreditCard}
         iconClassName="bg-violet-50 text-violet-600 ring-violet-100 dark:bg-violet-950/60 dark:text-violet-400 dark:ring-violet-900"
-        title="ID / NIC Scan to A4"
-        description="Scan Front → Auto-Crop → Place on A4 → Scan Back → Auto-Crop → Print!"
-        badges={
-          <BridgeStatusBadge
-            online={bridgeOnline}
-            onlineLabel="Scanner & Bridge Ready"
-            offlineLabel="Upload Mode (Bridge Offline)"
-          />
-        }
+        title="ID / NIC Card Sheet to A4"
+        description="Upload Front & Back images → Auto-Crop & Straighten → Download A4 PDF."
         actions={
           <>
             <input
@@ -473,148 +367,50 @@ export default function IdCardSheetTool() {
             <button
               type="button"
               disabled={!hasAnyImage || busyAction !== null}
-              onClick={handleSavePdf}
+              onClick={handleQuickBrowserPrint}
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
             >
-              <Download className="h-3.5 w-3.5" />
-              Save PDF
+              <Printer className="h-3.5 w-3.5" />
+              Print
             </button>
 
             <button
               type="button"
               disabled={!hasAnyImage || busyAction !== null}
-              onClick={handleOpenInDesktop}
+              onClick={handleSavePdf}
               className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-indigo-700 disabled:opacity-50"
             >
-              {busyAction === 'desktop' ? (
+              {busyAction === 'download' ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
-                <Printer className="h-4 w-4" />
+                <Download className="h-4 w-4" />
               )}
-              {bridgeOnline ? 'Print in Desktop App' : 'Preview & Print'}
+              Download PDF
             </button>
           </>
         }
       />
 
-      {/* Guided 2-Step Scanner Control Strip */}
-      <div className="rounded-2xl border border-indigo-200 bg-indigo-50/70 p-4 shadow-xs dark:border-indigo-900 dark:bg-indigo-950/35">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white">
-              <ScanLine className="h-4 w-4" />
-            </div>
-            <div>
-              <div className="text-xs font-bold uppercase tracking-wider text-indigo-950 dark:text-indigo-200">
-                Guided Scanner Workflow —{' '}
-                {wizardStep === 1
-                  ? 'Step 1: Place NIC Front on Scanner & Scan Front'
-                  : wizardStep === 2
-                    ? 'Step 2: Flip NIC on Scanner & Scan Back'
-                    : 'Ready! Front & Back Placed on A4'}
-              </div>
-              <div className="mt-0.5 flex flex-wrap items-center gap-3 text-xs text-indigo-800 dark:text-indigo-300">
-                {bridgeOnline ? (
-                  <>
-                    <select
-                      value={selectedScanner}
-                      onChange={(e) => setSelectedScanner(e.target.value)}
-                      className="rounded-lg border border-indigo-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 dark:border-indigo-800 dark:bg-slate-900 dark:text-white"
-                    >
-                      {scanners.length === 0 ? (
-                        <option value="">No WIA Scanner Detected (Try Dialog)</option>
-                      ) : (
-                        scanners.map((s) => (
-                          <option key={s.deviceId} value={s.deviceId}>
-                            {s.name}
-                          </option>
-                        ))
-                      )}
-                    </select>
-                    <button
-                      type="button"
-                      onClick={refreshDevices}
-                      className="inline-flex cursor-pointer items-center gap-1 font-semibold hover:underline"
-                    >
-                      <RefreshCw className="h-3 w-3" />
-                      Refresh
-                    </button>
-                    <select
-                      value={scanDpi}
-                      onChange={(e) => setScanDpi(Number(e.target.value))}
-                      className="rounded-lg border border-indigo-200 bg-white px-2 py-1 text-xs font-semibold text-slate-800 dark:border-indigo-800 dark:bg-slate-900 dark:text-white"
-                    >
-                      <option value={150}>150 DPI</option>
-                      <option value={200}>200 DPI</option>
-                      <option value={300}>300 DPI</option>
-                    </select>
-                  </>
-                ) : (
-                  <span>
-                    Install &amp; launch <strong>ShopToolsHub Print Studio</strong> to scan directly from your Windows scanner.{' '}
-                    <a
-                      href={DESKTOP_INSTALLER_URL}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="font-bold underline hover:text-indigo-600 dark:hover:text-indigo-200"
-                    >
-                      Download Installer (.exe)
-                    </a>
-                  </span>
-                )}
-
-                <label className="inline-flex cursor-pointer items-center gap-1.5 font-semibold">
-                  <input
-                    type="checkbox"
-                    checked={instantAutoCrop}
-                    onChange={(e) => setInstantAutoCrop(e.target.checked)}
-                    className="rounded border-indigo-300 text-indigo-600"
-                  />
-                  <Wand2 className="h-3.5 w-3.5" />
-                  Instant Auto-Crop (Skip Confirm)
-                </label>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              disabled={!bridgeOnline || scanningTarget !== null}
-              onClick={() => handleScanSide(firstCard.id, 'front', scanners.length === 0)}
-              className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold shadow-xs transition disabled:cursor-not-allowed disabled:opacity-50 ${
-                wizardStep === 1
-                  ? 'bg-indigo-600 text-white ring-2 ring-indigo-400 hover:bg-indigo-700'
-                  : 'border border-indigo-300 bg-white text-indigo-800 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-slate-900 dark:text-indigo-200'
-              }`}
-            >
-              {scanningTarget?.cardId === firstCard.id && scanningTarget?.side === 'front' ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <ScanLine className="h-4 w-4" />
-              )}
-              1. Scan Front
-            </button>
-
-            <button
-              type="button"
-              disabled={!bridgeOnline || scanningTarget !== null}
-              onClick={() => handleScanSide(firstCard.id, 'back', scanners.length === 0)}
-              className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold shadow-xs transition disabled:cursor-not-allowed disabled:opacity-50 ${
-                wizardStep === 2
-                  ? 'bg-emerald-600 text-white ring-2 ring-emerald-400 hover:bg-emerald-700'
-                  : 'border border-indigo-300 bg-white text-indigo-800 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-slate-900 dark:text-indigo-200'
-              }`}
-            >
-              {scanningTarget?.cardId === firstCard.id && scanningTarget?.side === 'back' ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <ScanLine className="h-4 w-4" />
-              )}
-              2. Scan Back
-            </button>
-          </div>
+      {/* Quick Auto-Crop & Step Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-200 bg-indigo-50/70 px-4 py-3 text-xs shadow-xs dark:border-indigo-900 dark:bg-indigo-950/35">
+        <div className="font-semibold text-indigo-950 dark:text-indigo-200">
+          {wizardStep === 1
+            ? 'Step 1: Upload Front image of ID / NIC card'
+            : wizardStep === 2
+              ? 'Step 2: Upload Back image (or download Front alone)'
+              : 'Ready! Front & Back placed on A4 — click Download PDF'}
         </div>
+
+        <label className="inline-flex cursor-pointer items-center gap-1.5 font-semibold text-indigo-900 dark:text-indigo-200">
+          <input
+            type="checkbox"
+            checked={instantAutoCrop}
+            onChange={(e) => setInstantAutoCrop(e.target.checked)}
+            className="rounded border-indigo-300 text-indigo-600"
+          />
+          <Wand2 className="h-3.5 w-3.5" />
+          Instant Auto-Crop on Upload
+        </label>
       </div>
 
       <FeedbackBanner feedback={feedback} onDismiss={() => setFeedback(null)} />
@@ -1015,13 +811,6 @@ export default function IdCardSheetTool() {
                     label="Front Side"
                     slot={card.front}
                     bwPreview={bwPhotocopy}
-                    bridgeOnline={bridgeOnline}
-                    isScanning={
-                      scanningTarget?.cardId === card.id && scanningTarget?.side === 'front'
-                    }
-                    onScan={() =>
-                      handleScanSide(card.id, 'front', scanners.length === 0)
-                    }
                     onUpload={(file) => handleUploadAndPromptCrop(card.id, 'front', file)}
                     onRotate={() => rotateSlot(card.id, 'front')}
                     onCrop={() =>
@@ -1039,13 +828,6 @@ export default function IdCardSheetTool() {
                     label="Back Side"
                     slot={card.back}
                     bwPreview={bwPhotocopy}
-                    bridgeOnline={bridgeOnline}
-                    isScanning={
-                      scanningTarget?.cardId === card.id && scanningTarget?.side === 'back'
-                    }
-                    onScan={() =>
-                      handleScanSide(card.id, 'back', scanners.length === 0)
-                    }
                     onUpload={(file) => handleUploadAndPromptCrop(card.id, 'back', file)}
                     onRotate={() => rotateSlot(card.id, 'back')}
                     onCrop={() =>
@@ -1091,8 +873,8 @@ export default function IdCardSheetTool() {
               type: 'success',
               message:
                 appliedSide === 'front'
-                  ? 'Front placed on A4! Now flip the NIC on your scanner and click "2. Scan Back".'
-                  : 'Back placed beside Front on A4! Click "Print in Desktop App" when ready.',
+                  ? 'Front placed on A4! Upload Back side or click "Download PDF" when ready.'
+                  : 'Back placed beside Front on A4! Click "Download PDF" or "Print" when ready.',
             });
           }
           setCropTarget(null);
@@ -1108,27 +890,13 @@ export default function IdCardSheetTool() {
         isGenerating={viewerGenerating}
         onClose={() => setViewerOpen(false)}
         onDownload={() => pdfBytes && downloadPdfBytes(pdfBytes, 'ShopToolsHub-NIC-Sheet.pdf')}
-        onDirectPrint={async (_side, options) => {
-          if (!pdfBytes) return null;
-          try {
-            return await printDirectViaBridge({
-              ...options,
-              pdfBase64: options?.pdfBase64Override || uint8ArrayToBase64(pdfBytes),
-              side: 'NIC-SHEET',
-              fileName: 'ShopToolsHub-NIC-Sheet.pdf',
-              printer: options.printer ?? (selectedPrinter || undefined),
-              skipTransform: Boolean(options?.pdfBase64Override),
-            });
-          } catch {
-            return null;
-          }
-        }}
+        onDirectPrint={async () => null}
         onBrowserPrint={() => pdfBytes && printPdfBytesInBrowser(pdfBytes)}
-        bridgeOnline={bridgeOnline}
-        printers={printers}
-        selectedPrinter={selectedPrinter}
-        onSelectPrinter={setSelectedPrinter}
-        onRefreshPrinters={refreshDevices}
+        bridgeOnline={false}
+        printers={[]}
+        selectedPrinter=""
+        onSelectPrinter={() => {}}
+        onRefreshPrinters={() => {}}
         busyPrint={false}
       />
     </div>
@@ -1139,9 +907,6 @@ function CardSlotEditor({
   label,
   slot,
   bwPreview,
-  bridgeOnline,
-  isScanning,
-  onScan,
   onUpload,
   onRotate,
   onCrop,
@@ -1157,21 +922,6 @@ function CardSlotEditor({
         </span>
 
         <div className="flex flex-wrap items-center gap-1">
-          {bridgeOnline && (
-            <button
-              type="button"
-              disabled={isScanning}
-              onClick={onScan}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-indigo-600 px-2 py-1 text-[11px] font-bold text-white hover:bg-indigo-700 disabled:opacity-50"
-            >
-              {isScanning ? (
-                <Loader2 className="h-3 w-3 animate-spin" />
-              ) : (
-                <ScanLine className="h-3 w-3" />
-              )}
-              Scan
-            </button>
-          )}
           {slot && (
             <>
               <button
@@ -1241,9 +991,7 @@ function CardSlotEditor({
           <div className="flex flex-col items-center gap-1.5 text-slate-400">
             <ImagePlus className="h-6 w-6 text-slate-300 group-hover:text-indigo-500" />
             <span className="text-xs font-medium text-slate-500">
-              {bridgeOnline
-                ? `Click Scan above or Upload ${label}`
-                : `Click to upload ${label}`}
+              Click to upload {label}
             </span>
           </div>
         )}
