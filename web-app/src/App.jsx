@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { SettingsToolIcon } from './components/ToolIcons';
-import { TOOL_CATEGORIES, TOOLS_REGISTRY } from './config/toolsRegistry';
+import { TOOLS_REGISTRY } from './config/toolsRegistry';
 import BulkCompressorTool from './tools/BulkCompressorTool';
 import DuplexTool from './tools/DuplexTool';
 import IdCardSheetTool from './tools/IdCardSheetTool';
@@ -26,7 +26,6 @@ function getInitialTheme() {
 }
 
 export default function App() {
-  const [activeCategory, setActiveCategory] = useState('all');
   const [activeToolId, setActiveToolId] = useState('duplex-studio');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
@@ -87,13 +86,6 @@ export default function App() {
       setInstallPromptEvent(null);
     }
   };
-
-  const filteredTools = useMemo(() => {
-    if (activeCategory === 'all') {
-      return TOOLS_REGISTRY;
-    }
-    return TOOLS_REGISTRY.filter((tool) => tool.category === activeCategory);
-  }, [activeCategory]);
 
   const activeTool = useMemo(() => {
     if (activeToolId === 'settings') {
@@ -187,36 +179,8 @@ export default function App() {
             sidebarCollapsed ? 'w-14' : 'w-56'
           }`}
         >
-          {!sidebarCollapsed && (
-            <div className="border-b border-slate-100 p-3 dark:border-slate-800">
-              <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                Tools
-              </div>
-              <div className="flex flex-wrap gap-1">
-                {TOOL_CATEGORIES.map((cat) => (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => setActiveCategory(cat.id)}
-                    className={`cursor-pointer rounded-md px-2 py-1 text-[11px] font-semibold transition ${
-                      activeCategory === cat.id
-                        ? 'bg-indigo-600 text-white'
-                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
-                    }`}
-                  >
-                    {cat.label
-                      .replace(' Tools', '')
-                      .replace(' & Layout', '')
-                      .replace(' Utilities', '')
-                      .replace(' & Scan', '')}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
           <nav className="flex-1 space-y-1 overflow-y-auto p-2">
-            {(sidebarCollapsed ? TOOLS_REGISTRY : filteredTools).map((tool) => {
+            {TOOLS_REGISTRY.map((tool) => {
               const Icon = tool.icon;
               const isActive = activeTool?.id === tool.id;
               return (
