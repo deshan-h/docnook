@@ -1,16 +1,15 @@
 import {
-  BarChart3,
-  CreditCard,
-  FileImage,
-  Layers,
-  Minimize2,
-} from 'lucide-react';
+  BulkCompressorIcon,
+  IdCardSheetIcon,
+  ImagesToPdfIcon,
+  PdfToImageIcon,
+} from '../components/ToolIcons';
 
 export const TOOL_CATEGORIES = [
   { id: 'all', label: 'All Tools' },
+  { id: 'pdf', label: 'PDF' },
+  { id: 'image', label: 'Optimize' },
   { id: 'print', label: 'Print & Layout' },
-  { id: 'pdf', label: 'PDF Utilities' },
-  { id: 'image', label: 'Image & Scan' },
 ];
 
 export const TOOLS_REGISTRY = [
@@ -18,23 +17,11 @@ export const TOOLS_REGISTRY = [
     id: 'duplex-studio',
     name: 'Images to PDF',
     description:
-      'Drag & drop JPG, PNG, or WebP images, arrange the exact page order, rotate or reorder, and download or preview your PDF.',
+      'Drag & drop JPG, PNG, or WebP images, auto-arrange by printed page numbers, zoom to inspect, and download your PDF.',
     category: 'pdf',
     categoryLabel: 'PDF Utilities',
     ready: true,
-    icon: Layers,
-    accentClass: 'bg-indigo-50 text-indigo-600 ring-indigo-100 dark:bg-indigo-950/60 dark:text-indigo-400 dark:ring-indigo-900',
-  },
-  {
-    id: 'print-tracker',
-    name: 'Print Activity & Counter',
-    description:
-      'View cloud print statistics, daily page counts, and export CSV reports from Supabase.',
-    category: 'print',
-    categoryLabel: 'Print & Layout',
-    ready: true,
-    icon: BarChart3,
-    accentClass: 'bg-emerald-50 text-emerald-600 ring-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-400 dark:ring-emerald-900',
+    icon: ImagesToPdfIcon,
   },
   {
     id: 'pdf-to-image',
@@ -44,19 +31,7 @@ export const TOOLS_REGISTRY = [
     category: 'pdf',
     categoryLabel: 'PDF Utilities',
     ready: true,
-    icon: FileImage,
-    accentClass: 'bg-sky-50 text-sky-600 ring-sky-100 dark:bg-sky-950/60 dark:text-sky-400 dark:ring-sky-900',
-  },
-  {
-    id: 'id-card-sheet',
-    name: 'ID / NIC Card Sheet',
-    description:
-      'Crop, straighten, enhance & arrange ID/NIC scans onto calibrated A4 sheets with cut guides.',
-    category: 'print',
-    categoryLabel: 'Print & Layout',
-    ready: true,
-    icon: CreditCard,
-    accentClass: 'bg-violet-50 text-violet-600 ring-violet-100 dark:bg-violet-950/60 dark:text-violet-400 dark:ring-violet-900',
+    icon: PdfToImageIcon,
   },
   {
     id: 'bulk-image-compressor',
@@ -64,9 +39,18 @@ export const TOOLS_REGISTRY = [
     description:
       'Compress PDFs and JPG/PNG/WebP scans in bulk to fit under upload limits (500 KB, 1 MB, 2 MB, 5 MB) with instant ZIP download.',
     category: 'image',
-    categoryLabel: 'Image & Scan',
+    categoryLabel: 'Image & Optimize',
     ready: true,
-    icon: Minimize2,
-    accentClass: 'bg-amber-50 text-amber-600 ring-amber-100 dark:bg-amber-950/60 dark:text-amber-400 dark:ring-amber-900',
+    icon: BulkCompressorIcon,
+  },
+  {
+    id: 'id-card-sheet',
+    name: 'ID / NIC Card Sheet',
+    description:
+      'Crop, straighten, enhance & arrange ID/NIC photos onto calibrated A4 sheets with cut guides.',
+    category: 'print',
+    categoryLabel: 'Print & Layout',
+    ready: true,
+    icon: IdCardSheetIcon,
   },
 ];
