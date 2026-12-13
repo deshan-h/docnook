@@ -718,41 +718,52 @@ export default function DuplexTool() {
                           )}
                         </div>
 
-                        <div className="flex items-center gap-0.5 opacity-0 transition group-hover:opacity-100">
+                        <div className="flex items-center gap-0.5">
                           <button
                             type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleRotateSelected(item.id);
-                            }}
-                            className="cursor-pointer rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-indigo-600 dark:text-slate-400 dark:hover:bg-slate-800"
-                            title="Rotate 90°"
+                            onMouseEnter={() => handleThumbMouseEnter(item.id, idx + 1)}
+                            onMouseLeave={() =>
+                              setHoverPreview((prev) =>
+                                prev?.itemId === item.id ? null : prev
+                              )
+                            }
+                            onClick={(e) => e.stopPropagation()}
+                            className="cursor-pointer rounded p-1 text-slate-400 transition hover:bg-indigo-50 hover:text-indigo-600 group-hover:text-slate-600 dark:text-slate-500 dark:hover:bg-indigo-950/60 dark:hover:text-indigo-400 dark:group-hover:text-slate-300"
+                            title="Hover to zoom image"
+                            aria-label="Hover to zoom image"
                           >
-                            <RotateCw className="h-3 w-3" />
+                            <Eye className="h-3.5 w-3.5" />
                           </button>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleDeleteSelected(item.id);
-                            }}
-                            className="cursor-pointer rounded p-1 text-slate-500 hover:bg-rose-50 hover:text-rose-600 dark:text-slate-400 dark:hover:bg-rose-950/60"
-                            title="Remove"
-                          >
-                            <Trash2 className="h-3 w-3" />
-                          </button>
+
+                          <div className="flex items-center gap-0.5 opacity-0 transition group-hover:opacity-100">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleRotateSelected(item.id);
+                              }}
+                              className="cursor-pointer rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-indigo-600 dark:text-slate-400 dark:hover:bg-slate-800"
+                              title="Rotate 90°"
+                            >
+                              <RotateCw className="h-3 w-3" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDeleteSelected(item.id);
+                              }}
+                              className="cursor-pointer rounded p-1 text-slate-500 hover:bg-rose-50 hover:text-rose-600 dark:text-slate-400 dark:hover:bg-rose-950/60"
+                              title="Remove"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </button>
+                          </div>
                         </div>
                       </div>
 
                       {/* Page Thumbnail Paper Frame */}
                       <div
-                        onMouseEnter={() => handleThumbMouseEnter(item.id, idx + 1)}
-                        onMouseDown={() => setHoverPreview(null)}
-                        onMouseLeave={() =>
-                          setHoverPreview((prev) =>
-                            prev?.itemId === item.id ? null : prev
-                          )
-                        }
                         className={`flex ${cardHeightClass} w-full items-center justify-center overflow-hidden rounded-md border border-slate-100 bg-slate-50 p-2 dark:border-slate-800 dark:bg-slate-900`}
                       >
                         <img
@@ -830,7 +841,7 @@ export default function DuplexTool() {
                 </span>
               </div>
               <span className="shrink-0 text-[11px] text-slate-400">
-                Move mouse off thumbnail to close
+                Move mouse off eye button to close
               </span>
             </div>
 
