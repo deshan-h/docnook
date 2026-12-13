@@ -49,6 +49,7 @@ export default function DuplexTool() {
 
   // UI & Viewer state
   const [reorderMenuOpen, setReorderMenuOpen] = useState(false);
+  const [hoverPreview, setHoverPreview] = useState(null);
   const [ocrProgress, setOcrProgress] = useState(null);
   const [busyAction, setBusyAction] = useState(null);
   const [feedback, setFeedback] = useState(null);
@@ -314,9 +315,33 @@ export default function DuplexTool() {
 
   // Drag & Drop reordering inside grid
   const handleCardDragStart = (event, itemId) => {
+    setHoverPreview(null);
     setDraggedId(itemId);
     event.dataTransfer.effectAllowed = 'move';
     event.dataTransfer.setData('text/plain', itemId);
+  };
+
+  const handleThumbMouseEnter = (event, itemId, pageNumber) => {
+    if (draggedId) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const previewWidth = 380;
+    const previewHeight = 460;
+    const gap = 12;
+
+    let left = rect.right + gap;
+    if (left + previewWidth > window.innerWidth - 12) {
+      left = rect.left - previewWidth - gap;
+    }
+    if (left < 12) {
+      left = Math.max(12, Math.min(rect.left, window.innerWidth - previewWidth - 12));
+    }
+
+    const top = Math.max(
+      12,
+      Math.min(rect.top - 24, window.innerHeight - previewHeight - 12)
+    );
+
+    setHoverPreview({ itemId, pageNumber, x: left, y: top });
   };
 
   const handleCardDragOver = (event, targetId) => {
@@ -643,7 +668,10 @@ export default function DuplexTool() {
             : 'border-slate-200 dark:border-slate-800'
         }`}
       >
-          <div className="flex-1 overflow-y-auto p-5">
+          <div
+            onScroll={() => setHoverPreview(null)}
+            className="flex-1 overflow-y-auto p-5"
+          >
             {items.length === 0 ? (
               <div className="flex h-full min-h-80 flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-slate-50/60 p-8 text-center dark:border-slate-700 dark:bg-slate-950/40">
                 <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100 dark:bg-indigo-950/60 dark:text-indigo-400 dark:ring-indigo-900">
@@ -736,14 +764,20 @@ export default function DuplexTool() {
 
                       {/* Page Thumbnail Paper Frame */}
                       <div
-                        className={`flex ${cardHeightClass} w-full items-center justify-center overflow-hidden rounded-lg border border-slate-100 bg-slate-50 p-2 dark:border-slate-800 dark:bg-slate-900`}
+                        onMouseEnter={(e) => handleThumbMouseEnter(e, item.id, idx + 1)}
+                        onMouseLeave={() =>
+                          setHoverPreview((prev) =>
+                            prev?.itemId === item.id ? null : prev
+                          )
+                        }
+                        className={`flex ${cardHeightClass} w-full items-center justify-center overflow-hidden rounded-md border border-slate-100 bg-slate-50 p-2 dark:border-slate-800 dark:bg-slate-900`}
                       >
                         <img
                           src={item.previewUrl}
                           alt={item.name}
                           draggable={false}
                           style={{ transform: `rotate(${item.rotationDeg}deg)` }}
-                          className="max-h-full max-w-full object-contain shadow-xs transition-transform duration-150"
+                          className="max-h-full max-w-full object-contain shadow-xs transition-transform duration-150 group-hover:scale-[1.04]"
                         />
                       </div>
 
@@ -790,6 +824,44 @@ export default function DuplexTool() {
             </div>
           </div>
         </section>
+
+      {/* Floating Hover Zoom Preview */}
+      {(() => {
+        if (!hoverPreview || draggedId) return null;
+        const hoveredItem = items.find((it) => it.id === hoverPreview.itemId);
+        if (!hoveredItem) return null;
+        return (
+          <div
+            style={{ left: `${hoverPreview.x}px`, top: `${hoverPreview.y}px` }}
+            className="pointer-events-none fixed z-40 hidden w-96 flex-col overflow-hidden rounded-lg border border-slate-300 bg-white p-2 shadow-2xl ring-1 ring-black/5 dark:border-slate-700 dark:bg-slate-900 md:flex"
+          >
+            <div className="mb-1.5 flex items-center justify-between gap-2 px-1">
+              <div className="flex items-center gap-1.5">
+                <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+                  Page {hoverPreview.pageNumber}
+                </span>
+                {Number.isInteger(hoveredItem.detectedPage) && (
+                  <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300">
+                    #{hoveredItem.detectedPage}
+                  </span>
+                )}
+              </div>
+              <span className="max-w-52 truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                {hoveredItem.name}
+              </span>
+            </div>
+
+            <div className="flex h-96 items-center justify-center overflow-hidden rounded-md border border-slate-100 bg-slate-50 p-2 dark:border-slate-800 dark:bg-slate-950">
+              <img
+                src={hoveredItem.previewUrl}
+                alt={hoveredItem.name}
+                style={{ transform: `rotate(${hoveredItem.rotationDeg}deg)` }}
+                className="max-h-full max-w-full object-contain"
+              />
+            </div>
+          </div>
+        );
+      })()}
 
       {/* In-Browser PDF Viewer & Print Modal */}
       <PdfViewerModal
