@@ -593,6 +593,106 @@ export default function DuplexTool() {
     }
   };
 
+  const handleAutoArrangeAll = async () => {
+    setReorderMenuOpen(false);
+    if (items.length === 0) return;
+
+    const controller = new AbortController();
+    ocrAbortRef.current = controller;
+    setBusyAction('auto-all');
+    setFeedback(null);
+
+    try {
+      // Step 1: Rotate all pages upright via OCR orientation check
+      setProgressInfo({
+        label: 'Step 1/2: Checking text orientation',
+        current: 0,
+        total: items.length,
+        name: '',
+      });
+      const rotationMap = await detectUprightRotationsForItems(items, {
+        signal: controller.signal,
+        onProgress: (info) =>
+          setProgressInfo({ label: 'Step 1/2: Checking text orientation', ...info }),
+      });
+
+      if (controller.signal.aborted) {
+        setFeedback({ type: 'error', message: 'Auto-arrange all cancelled.' });
+        return;
+      }
+
+      let rotatedCount = 0;
+      const orientedItems = items.map((it) => {
+        const nextRot = rotationMap.has(it.id) ? rotationMap.get(it.id) : it.rotationDeg;
+        if (nextRot !== it.rotationDeg) rotatedCount += 1;
+        return { ...it, rotationDeg: nextRot };
+      });
+
+      // Step 2: Detect page numbers using the corrected upright orientations
+      let detectedMap = new Map();
+      let matchedCount = 0;
+      if (orientedItems.length > 1) {
+        setProgressInfo({
+          label: 'Step 2/2: Reading page numbers',
+          current: 0,
+          total: orientedItems.length,
+          name: '',
+        });
+        detectedMap = await detectPageNumbersForItems(orientedItems, {
+          signal: controller.signal,
+          onProgress: (info) =>
+            setProgressInfo({ label: 'Step 2/2: Reading page numbers', ...info }),
+        });
+
+        if (controller.signal.aborted) {
+          setFeedback({ type: 'error', message: 'Auto-arrange all cancelled.' });
+          return;
+        }
+
+        for (const value of detectedMap.values()) {
+          if (Number.isInteger(value)) matchedCount += 1;
+        }
+      }
+
+      const sortedItems = orientedItems.map((it) => ({
+        ...it,
+        detectedPage: detectedMap.has(it.id) ? detectedMap.get(it.id) : it.detectedPage,
+      }));
+
+      sortedItems.sort((a, b) => {
+        const hasA = Number.isInteger(a.detectedPage);
+        const hasB = Number.isInteger(b.detectedPage);
+        if (hasA && hasB) {
+          if (a.detectedPage !== b.detectedPage) {
+            return a.detectedPage - b.detectedPage;
+          }
+          return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
+        }
+        if (hasA) return -1;
+        if (hasB) return 1;
+        return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
+      });
+
+      setItems(sortedItems);
+      setFeedback({
+        type: 'success',
+        message: `Auto-arranged all ${sortedItems.length} pages (${rotatedCount} rotated upright, ${matchedCount} sorted by page #${
+          matchedCount < sortedItems.length ? ', rest sorted by filename' : ''
+        }).`,
+      });
+    } catch (error) {
+      setFeedback({
+        type: 'error',
+        message:
+          error instanceof Error ? error.message : 'Auto-arrange all failed.',
+      });
+    } finally {
+      ocrAbortRef.current = null;
+      setProgressInfo(null);
+      setBusyAction(null);
+    }
+  };
+
   // Drag & Drop reordering inside grid
   const handleCardDragStart = (event, itemId) => {
     setHoverPreview(null);
@@ -918,6 +1018,21 @@ export default function DuplexTool() {
           <span className="inline-flex items-center rounded bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
             {items.length} {items.length === 1 ? 'Image' : 'Images'}
           </span>
+
+          <button
+            type="button"
+            disabled={items.length === 0 || busyAction !== null}
+            onClick={handleAutoArrangeAll}
+            title="Auto-rotate upright & sort all images by page number / filename"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-45 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200 dark:hover:bg-emerald-900/60"
+          >
+            {busyAction === 'auto-all' ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Wand2 className="h-3.5 w-3.5" />
+            )}
+            Auto-Arrange All
+          </button>
 
           <button
             type="button"
