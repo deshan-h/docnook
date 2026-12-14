@@ -204,14 +204,18 @@ export default function OcrTool() {
     return createWorker(language, 1, { logger });
   };
 
-  const runOcrOnSubset = async (targetItems) => {
-    if (!targetItems || targetItems.length === 0 || running) return;
-    setRunning(true);
-    setFeedback(null);
+  const buildCombinedText = (nextList) =>
+    nextList.length === 1
+      ? nextList[0].text
+      : nextList
+          .filter((im) => im.text)
+          .map((im, idx) => `--- Page ${idx + 1} (${im.name}) ---\n${im.text}`)
+          .join('\n\n');
+
+  const runTesseractForItems = async (subset, updatedResults, totals) => {
     setProgressInfo(
       useBestModel ? 'Loading High-Accuracy OCR model...' : 'Loading OCR engine...'
     );
-
     let worker = null;
     try {
       worker = await initOcrWorker();
@@ -221,13 +225,9 @@ export default function OcrTool() {
         user_defined_dpi: '300',
       });
 
-      const updatedResults = new Map();
-      let confSum = 0;
-      let confCount = 0;
-
-      for (let i = 0; i < targetItems.length; i += 1) {
-        const item = targetItems[i];
-        setProgressInfo(`Enhancing & scanning ${i + 1}/${targetItems.length}...`);
+      for (let i = 0; i < subset.length; i += 1) {
+        const item = subset[i];
+        setProgressInfo(`Enhancing & scanning ${i + 1}/${subset.length}...`);
 
         const prepared = await preprocessImageForOcr(item.file, {
           rotationDeg: item.rotationDeg,
@@ -250,8 +250,8 @@ export default function OcrTool() {
         }
 
         if (conf > 0) {
-          confSum += conf;
-          confCount += 1;
+          totals.confSum += conf;
+          totals.confCount += 1;
         }
 
         updatedResults.set(item.id, {
@@ -260,29 +260,40 @@ export default function OcrTool() {
           processedUrl: prepared.previewDataUrl,
         });
       }
+    } finally {
+      if (worker) await worker.terminate().catch(() => {});
+    }
+  };
+
+  const runOcrOnSubset = async (targetItems) => {
+    if (!targetItems || targetItems.length === 0 || running) return;
+    setRunning(true);
+    setFeedback(null);
+
+    try {
+      const updatedResults = new Map();
+      const totals = { confSum: 0, confCount: 0 };
+
+      await runTesseractForItems(targetItems, updatedResults, totals);
 
       setImages((prev) => {
         const nextList = prev.map((im) => {
           const upd = updatedResults.get(im.id);
           return upd ? { ...im, ...upd } : im;
         });
-
-        const textBlocks =
-          nextList.length === 1
-            ? nextList[0].text
-            : nextList
-                .filter((im) => im.text)
-                .map((im, idx) => `--- Page ${idx + 1} (${im.name}) ---\n${im.text}`)
-                .join('\n\n');
-        setCombinedText(textBlocks);
+        setCombinedText(buildCombinedText(nextList));
         return nextList;
       });
 
-      const finalAvg = confCount > 0 ? Math.round(confSum / confCount) : null;
+      const finalAvg =
+        totals.confCount > 0 ? Math.round(totals.confSum / totals.confCount) : null;
       setAvgConfidence(finalAvg);
+
       setFeedback({
         type: 'success',
-        message: `Extracted text from ${targetItems.length} image${targetItems.length === 1 ? '' : 's'}${finalAvg ? ` (${finalAvg}% confidence)` : ''}. Tip: Drag a crop box on the image if you only want a specific paragraph.`,
+        message: `Extracted text from ${targetItems.length} image${
+          targetItems.length === 1 ? '' : 's'
+        }${finalAvg ? ` (${finalAvg}% confidence)` : ''}. Tip: Drag a crop box on the image if you only want a specific paragraph.`,
       });
     } catch (error) {
       setFeedback({
@@ -290,7 +301,6 @@ export default function OcrTool() {
         message: error instanceof Error ? error.message : 'OCR extraction failed.',
       });
     } finally {
-      if (worker) await worker.terminate().catch(() => {});
       setRunning(false);
       setProgressInfo('');
     }
@@ -390,10 +400,10 @@ export default function OcrTool() {
 
             <RibbonButton
               icon={Sparkles}
-              label="Best AI"
+              label="Best OCR"
               active={useBestModel}
               onClick={() => setUseBestModel((v) => !v)}
-              title="Use High-Accuracy 4.0.0_best language model (recommended for Sinhala)"
+              title="Use High-Accuracy 4.0.0_best local Tesseract model (recommended for Sinhala)"
             />
             <RibbonButton
               icon={Eye}

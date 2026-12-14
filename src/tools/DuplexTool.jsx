@@ -53,6 +53,7 @@ function createImageCard(file, nameOverride = null, lastModifiedOverride = null)
     originalPreviewUrl: previewUrl,
     rotationDeg: 0,
     detectedPage: null,
+    pageScanAttempted: false,
     edited: false,
   };
 }
@@ -71,6 +72,8 @@ export default function DuplexTool() {
   const [reorderMenuOpen, setReorderMenuOpen] = useState(false);
   const [hoverPreview, setHoverPreview] = useState(null);
   const [editorState, setEditorState] = useState(null); // { itemId, tab: 'crop' | 'enhance', key }
+  const [editingPageId, setEditingPageId] = useState(null);
+  const [editingPageVal, setEditingPageVal] = useState('');
   const [progressInfo, setProgressInfo] = useState(null); // { label, current, total, name }
   const [busyAction, setBusyAction] = useState(null);
   const [feedback, setFeedback] = useState(null);
@@ -537,6 +540,7 @@ export default function DuplexTool() {
       setItems((prev) => {
         const enriched = prev.map((it, originalIndex) => ({
           ...it,
+          pageScanAttempted: detectedMap.has(it.id) ? true : it.pageScanAttempted,
           detectedPage: detectedMap.has(it.id)
             ? detectedMap.get(it.id)
             : it.detectedPage,
@@ -586,106 +590,6 @@ export default function DuplexTool() {
           error instanceof Error
             ? error.message
             : 'Unable to read page numbers from images.',
-      });
-    } finally {
-      ocrAbortRef.current = null;
-      setProgressInfo(null);
-      setBusyAction(null);
-    }
-  };
-
-  const handleAutoArrangeAll = async () => {
-    setReorderMenuOpen(false);
-    if (items.length === 0) return;
-
-    const controller = new AbortController();
-    ocrAbortRef.current = controller;
-    setBusyAction('auto-all');
-    setFeedback(null);
-
-    try {
-      // Step 1: Rotate all pages upright via OCR orientation check
-      setProgressInfo({
-        label: 'Step 1/2: Checking text orientation',
-        current: 0,
-        total: items.length,
-        name: '',
-      });
-      const rotationMap = await detectUprightRotationsForItems(items, {
-        signal: controller.signal,
-        onProgress: (info) =>
-          setProgressInfo({ label: 'Step 1/2: Checking text orientation', ...info }),
-      });
-
-      if (controller.signal.aborted) {
-        setFeedback({ type: 'error', message: 'Auto-arrange all cancelled.' });
-        return;
-      }
-
-      let rotatedCount = 0;
-      const orientedItems = items.map((it) => {
-        const nextRot = rotationMap.has(it.id) ? rotationMap.get(it.id) : it.rotationDeg;
-        if (nextRot !== it.rotationDeg) rotatedCount += 1;
-        return { ...it, rotationDeg: nextRot };
-      });
-
-      // Step 2: Detect page numbers using the corrected upright orientations
-      let detectedMap = new Map();
-      let matchedCount = 0;
-      if (orientedItems.length > 1) {
-        setProgressInfo({
-          label: 'Step 2/2: Reading page numbers',
-          current: 0,
-          total: orientedItems.length,
-          name: '',
-        });
-        detectedMap = await detectPageNumbersForItems(orientedItems, {
-          signal: controller.signal,
-          onProgress: (info) =>
-            setProgressInfo({ label: 'Step 2/2: Reading page numbers', ...info }),
-        });
-
-        if (controller.signal.aborted) {
-          setFeedback({ type: 'error', message: 'Auto-arrange all cancelled.' });
-          return;
-        }
-
-        for (const value of detectedMap.values()) {
-          if (Number.isInteger(value)) matchedCount += 1;
-        }
-      }
-
-      const sortedItems = orientedItems.map((it) => ({
-        ...it,
-        detectedPage: detectedMap.has(it.id) ? detectedMap.get(it.id) : it.detectedPage,
-      }));
-
-      sortedItems.sort((a, b) => {
-        const hasA = Number.isInteger(a.detectedPage);
-        const hasB = Number.isInteger(b.detectedPage);
-        if (hasA && hasB) {
-          if (a.detectedPage !== b.detectedPage) {
-            return a.detectedPage - b.detectedPage;
-          }
-          return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
-        }
-        if (hasA) return -1;
-        if (hasB) return 1;
-        return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
-      });
-
-      setItems(sortedItems);
-      setFeedback({
-        type: 'success',
-        message: `Auto-arranged all ${sortedItems.length} pages (${rotatedCount} rotated upright, ${matchedCount} sorted by page #${
-          matchedCount < sortedItems.length ? ', rest sorted by filename' : ''
-        }).`,
-      });
-    } catch (error) {
-      setFeedback({
-        type: 'error',
-        message:
-          error instanceof Error ? error.message : 'Auto-arrange all failed.',
       });
     } finally {
       ocrAbortRef.current = null;
@@ -817,6 +721,37 @@ export default function DuplexTool() {
     downloadPdfBytes(viewerBytes, buildDocNookFilename(items[0]?.name, '', 'pdf', 'Images'));
   };
 
+  const handleSaveManualPageNumber = (itemId) => {
+    const parsed = parseInt(editingPageVal.trim(), 10);
+    setEditingPageId(null);
+    if (!Number.isInteger(parsed) || parsed < 1 || parsed > 999) return;
+
+    setItems((prev) => {
+      const updated = prev.map((it, idx) => ({
+        ...it,
+        detectedPage: it.id === itemId ? parsed : it.detectedPage,
+        pageScanAttempted: it.id === itemId ? true : it.pageScanAttempted,
+        _idx: idx,
+      }));
+      updated.sort((a, b) => {
+        const hasA = Number.isInteger(a.detectedPage);
+        const hasB = Number.isInteger(b.detectedPage);
+        if (hasA && hasB) {
+          if (a.detectedPage !== b.detectedPage) return a.detectedPage - b.detectedPage;
+          return a._idx - b._idx;
+        }
+        if (hasA) return -1;
+        if (hasB) return 1;
+        return a._idx - b._idx;
+      });
+      return updated.map((entry) => {
+        const copy = { ...entry };
+        delete copy._idx;
+        return copy;
+      });
+    });
+  };
+
   const gridColsClass =
     thumbScale === 1
       ? 'grid-cols-2 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-7'
@@ -924,6 +859,7 @@ export default function DuplexTool() {
             onClick={handleAutoArrangeByPageNumber}
             accent="text-indigo-600 dark:text-indigo-400"
             spinning={busyAction === 'ocr-sort'}
+            title="Sort images by printed page number using local Tesseract OCR"
           />
 
           <div className="relative">
@@ -935,14 +871,14 @@ export default function DuplexTool() {
               accent="text-emerald-600 dark:text-emerald-400"
             />
             {reorderMenuOpen && (
-              <div className="absolute left-0 top-full z-30 mt-1 w-56 rounded-md border border-slate-200 bg-white p-1.5 shadow-lg dark:border-slate-700 dark:bg-slate-800">
+              <div className="absolute left-0 top-full z-30 mt-1 w-60 rounded-md border border-slate-200 bg-white p-1.5 shadow-lg dark:border-slate-700 dark:bg-slate-800">
                 <button
                   type="button"
                   onClick={handleAutoArrangeByPageNumber}
-                  className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-xs font-semibold text-indigo-700 hover:bg-indigo-50 dark:text-indigo-300 dark:hover:bg-indigo-950/60"
+                  className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700"
                 >
                   <Wand2 className="h-3.5 w-3.5 shrink-0" />
-                  Auto-Arrange by Page # (OCR)
+                  Auto-Sort # (Tesseract OCR)
                 </button>
                 <button
                   type="button"
@@ -1017,21 +953,6 @@ export default function DuplexTool() {
           <span className="inline-flex items-center rounded bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
             {items.length} {items.length === 1 ? 'Image' : 'Images'}
           </span>
-
-          <button
-            type="button"
-            disabled={items.length === 0 || busyAction !== null}
-            onClick={handleAutoArrangeAll}
-            title="Auto-rotate upright & sort all images by page number / filename"
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-45 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200 dark:hover:bg-emerald-900/60"
-          >
-            {busyAction === 'auto-all' ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Wand2 className="h-3.5 w-3.5" />
-            )}
-            Auto-Arrange All
-          </button>
 
           <button
             type="button"
@@ -1153,18 +1074,55 @@ export default function DuplexTool() {
                     >
                       {/* Top badge & hover actions */}
                       <div className="mb-1.5 flex items-center justify-between gap-1">
-                        <div className="flex items-center gap-1">
+                        <div className="flex flex-wrap items-center gap-1">
                           <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
                             {duplexRole}
                           </span>
-                          {Number.isInteger(item.detectedPage) && (
-                            <span
-                              className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300"
-                              title={`Detected printed page number: ${item.detectedPage}`}
+                          {editingPageId === item.id ? (
+                            <input
+                              type="number"
+                              min={1}
+                              max={999}
+                              autoFocus
+                              value={editingPageVal}
+                              onClick={(e) => e.stopPropagation()}
+                              onChange={(e) => setEditingPageVal(e.target.value)}
+                              onBlur={() => handleSaveManualPageNumber(item.id)}
+                              onKeyDown={(e) => {
+                                e.stopPropagation();
+                                if (e.key === 'Enter') handleSaveManualPageNumber(item.id);
+                                if (e.key === 'Escape') setEditingPageId(null);
+                              }}
+                              className="w-12 rounded border border-indigo-500 bg-white px-1 py-0.5 text-[10px] font-bold tabular-nums text-slate-900 focus:outline-none dark:bg-slate-900 dark:text-white"
+                              placeholder="Pg#"
+                            />
+                          ) : Number.isInteger(item.detectedPage) ? (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setEditingPageId(item.id);
+                                setEditingPageVal(String(item.detectedPage));
+                              }}
+                              className="cursor-pointer rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/70 dark:text-emerald-300"
+                              title={`Detected page #${item.detectedPage} — click to edit`}
                             >
-                              #{item.detectedPage}
-                            </span>
-                          )}
+                              Pg #{item.detectedPage}
+                            </button>
+                          ) : item.pageScanAttempted ? (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setEditingPageId(item.id);
+                                setEditingPageVal('');
+                              }}
+                              className="cursor-pointer rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 ring-1 ring-amber-300/80 hover:bg-amber-200 dark:bg-amber-950/80 dark:text-amber-300 dark:ring-amber-800"
+                              title="Page number not found — click to enter page # manually or drag to reorder"
+                            >
+                              No Pg #
+                            </button>
+                          ) : null}
                           {item.edited && (
                             <span className="rounded bg-violet-50 px-1.5 py-0.5 text-[10px] font-semibold text-violet-700 dark:bg-violet-950/70 dark:text-violet-300">
                               Cleaned
