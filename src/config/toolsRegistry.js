@@ -1,5 +1,6 @@
 import {
   BulkCompressorIcon,
+  BulkCropIcon,
   IdCardSheetIcon,
   ImagesToPdfIcon,
   OcrToolIcon,
@@ -134,6 +135,17 @@ export const TOOLS_REGISTRY = [
     categoryLabel: 'Links & Stickers',
     ready: true,
     icon: QrStudioIcon,
+  },
+  {
+    id: 'bulk-image-crop',
+    name: 'Bulk Image Auto-Crop',
+    description:
+      'Auto-trim blank paper margins and remove unwanted camera/desk backgrounds from multiple images at once with ZIP download.',
+    category: 'image',
+    group: 'Utilities & Optimize',
+    categoryLabel: 'Auto Trim & Cut',
+    ready: true,
+    icon: BulkCropIcon,
   },
   {
     id: 'bulk-image-compressor',

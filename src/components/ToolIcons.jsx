@@ -406,3 +406,26 @@ export function OcrToolIcon({ className = 'h-8 w-8' }) {
     </svg>
   );
 }
+
+export function BulkCropIcon({ className = 'h-8 w-8' }) {
+  return (
+    <svg viewBox="0 0 40 40" fill="none" className={className} aria-hidden="true">
+      <defs>
+        <linearGradient id="dn-crop-bg" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#0EA5E9" />
+          <stop offset="100%" stopColor="#6366F1" />
+        </linearGradient>
+      </defs>
+      <rect width="40" height="40" rx="8" fill="url(#dn-crop-bg)" />
+      {/* Outer faded margin */}
+      <rect x="7.5" y="7.5" width="25" height="25" rx="2.5" stroke="#FFFFFF" strokeOpacity="0.4" strokeDasharray="2.5 2" strokeWidth="1.4" />
+      {/* Cropped crisp center document */}
+      <rect x="12" y="12" width="16" height="16" rx="2" fill="#FFFFFF" />
+      <circle cx="17" cy="17" r="1.6" fill="#F59E0B" />
+      <path d="M13.5 25.5L17.8 20.5L21 23.5L23.5 21.2L26.5 25.5H13.5Z" fill="#0284C7" />
+      {/* Crop corner handles */}
+      <path d="M10.5 16V10.5H16" stroke="#FDE047" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M29.5 24V29.5H24" stroke="#FDE047" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
